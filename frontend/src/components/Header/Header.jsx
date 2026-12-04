@@ -19,7 +19,7 @@ const NAV_LINKS = [
 const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef(null);
-  const { totalItems } = useCart();
+  const { signedIn, totalItems } = useCart();
   const { count } = useWishlist();
 
   /* ارتفاع هدر به‌صورت متغیر CSS در ریشه سند منتشر می‌شود تا
@@ -75,12 +75,12 @@ const Header = () => {
     </span>
   )}
 </Link>
-          {totalItems > 0 && (
+          {signedIn && (
             <Link to="/cart" className="header__icon-btn" aria-label="سبد خرید">
               <FiShoppingCart />
-              <span className="header__badge">
+              {totalItems > 0 && <span className="header__badge">
                 {new Intl.NumberFormat("fa-IR").format(totalItems)}
-              </span>
+              </span>}
             </Link>
           )}
         </div>

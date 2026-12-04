@@ -59,6 +59,7 @@ class ProductAdmin(admin.ModelAdmin):
             'fields': ('name', 'brand', 'category', 'gender', 'description'),
         }),
         ('قیمت‌گذاری', {
+            'description': 'برای عطر، قیمت اصلی را برای یک گرم وارد کنید؛ قیمت هر وزن خودکار محاسبه می‌شود. برای سایر محصولات، قیمت یک عدد را وارد کنید.',
             'fields': ('price', 'discount_percent', 'final_price_display'),
         }),
         ('موجودی و وضعیت', {

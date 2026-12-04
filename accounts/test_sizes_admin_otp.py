@@ -41,7 +41,19 @@ class PerfumeSizeTests(AuthApiTestBase):
             content_type="application/json", **self.headers,
         )
 
+    def test_default_weight_uses_per_gram_rate(self):
+        self.perfume.price_15 = 1  # Old manual prices must not override the gram rate.
+        self.perfume.discount_percent = 10
+        self.perfume.save()
+        response = self._add({'product': self.perfume.id, 'quantity': 2, 'weight_grams': 15})
+        self.assertEqual(response.status_code, 201, response.content)
+        item = CartItem.objects.get(cart__user=self.user)
+        self.assertEqual(item.unit_price, 13500000)
+        self.assertEqual(item.line_total, 27000000)
+
     def test_perfume_requires_valid_weight(self):
+        self.perfume.available_weights = [1, 15]
+        self.perfume.save(update_fields=['available_weights'])
         response = self._add({"product": self.perfume.id, "quantity": 1, "weight_grams": 25})
         self.assertEqual(response.status_code, 400, response.content)
 

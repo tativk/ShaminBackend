@@ -9,6 +9,9 @@ import Footer from "../components/Footer/Footer";
 /* ── ابزارها ─────────────────────────────────────────────── */
 const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 const toFa = (value) => String(value).replace(/\d/g, (d) => FA_DIGITS[Number(d)]);
+const normalizeDigits = (value) => String(value).trim()
+  .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
+  .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
 const formatPrice = (value) =>
   toFa(new Intl.NumberFormat('en-US').format(Math.round(value)).replace(/,/g, '٬'));
 
@@ -148,7 +151,6 @@ export default function Cart() {
   const [selectedCityId, setSelectedCityId] = useState('');
   const [products, setProducts] = useState([]);
   const [cartProductImages, setCartProductImages] = useState({});
-  const [province, setProvince] = useState('');
   const [address, setAddress] = useState('');
   const [postalCode, setPostalCode] = useState('');
   const [savedAddresses, setSavedAddresses] = useState([]);
@@ -230,9 +232,8 @@ export default function Cart() {
             const list = await apiRequest('/auth/addresses/');
             setSavedAddresses(Array.isArray(list) ? list : []);
           } catch { /* لیست آدرس اختیاری است */ }
-          setProvince(addressData.province ?? '');
           setAddress([addressData.street, addressData.detail].filter(Boolean).join('، '));
-          setPostalCode(addressData.postal_code ?? '');
+          setPostalCode(normalizeDigits(addressData.postal_code ?? ''));
           // اگر سبد قبلاً شهر داشته باشد، استان/شهر مربوط به آن انتخاب می‌شود
           if (cartData?.city) {
             const match = (provinceData_ ?? []).find((p) => p.province === addressData.province && p.cities.some((c) => c.city === cartData.city))
@@ -355,8 +356,8 @@ export default function Cart() {
 
   const checkout = async () => {
     if (!selectedCity) return setError('لطفاً استان و شهر ارسال را انتخاب کنید.');
-    if (!province.trim() || !address.trim() || !/^\d{10}$/.test(postalCode))
-      return setError('استان، آدرس و کد پستی ده رقمی را کامل وارد کنید.');
+    if (!address.trim()) return setError('آدرس کامل تحویل را وارد کنید.');
+    if (!/^\d{10}$/.test(postalCode)) return setError('کد پستی باید ۱۰ رقم باشد.');
     setBusy(true);
     setError('');
     try {
@@ -369,22 +370,20 @@ export default function Cart() {
         });
         setCart(current);
       }
-      // فعلاً درگاه پرداخت قطع است — سفارش بدون پرداخت ثبت می‌شود
       const order = await apiRequest('/orders/', {
         method: 'POST',
         body: JSON.stringify({
           city: current?.city || selectedCity.city,
-          province: province.trim(),
+          province: selectedProvince,
           address: address.trim(),
           postal_code: postalCode,
           shipping_cost: current?.shipping_cost ?? selectedCity.cost ?? 0,
         }),
       });
       if (order.payment_url) {
-        // بعد از اتصال درگاه واقعی، کاربر به درگاه هدایت می‌شود
         window.location.assign(order.payment_url);
       } else {
-        setNotice(`سفارش شما با شماره ${toFa(order.order_id)} ثبت شد. برای پیگیری به داشبورد کاربری بروید.`);
+        setError('لینک پرداخت دریافت نشد. پیش از سفارش دوباره، حساب کاربری خود را بررسی کنید.');
       }
     } catch (err) {
       setError(err.message);
@@ -590,10 +589,12 @@ export default function Cart() {
                       onChange={(e) => {
                         const chosen = savedAddresses.find((a) => String(a.id) === e.target.value);
                         if (!chosen) return;
-                        setProvince(chosen.province || '');
-                        if (!selectedProvince) setSelectedProvince(provinces.find((p) => p.province === chosen.province)?.province || '');
+                        const region = provinces.find(p => p.province === chosen.province);
+                        handleProvinceChange(region?.province || '');
+                        const city = region?.cities.find(c => c.city === chosen.city);
+                        if (city) handleCityChange(String(city.id));
                         setAddress([chosen.street, chosen.detail].filter(Boolean).join('، '));
-                        setPostalCode(chosen.postal_code || '');
+                        setPostalCode(normalizeDigits(chosen.postal_code || ''));
                       }}
                     >
                       <option value="">انتخاب آدرس ذخیره‌شده (اختیاری)</option>
@@ -650,7 +651,7 @@ export default function Cart() {
                   <input
                     id="shipping-postal-code"
                     value={postalCode}
-                    onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    onChange={(e) => setPostalCode(normalizeDigits(e.target.value))}
                     inputMode="numeric"
                     placeholder="کد پستی ده رقمی"
                   />
@@ -664,9 +665,9 @@ export default function Cart() {
                 disabled={busy || !items.length}
               >
                 <LockIcon />
-                {busy ? 'در حال ثبت...' : 'ثبت سفارش نهایی'}
+                {busy ? 'در حال اتصال...' : 'پرداخت با زرین‌پال'}
               </button>
-              <p className="cart-summary__secure"><CheckCircleIcon /> ثبت سفارش بدون پرداخت آنلاین</p>
+              <p className="cart-summary__secure"><CheckCircleIcon /> پس از پرداخت برای دریافت رسید به فروشگاه برمی‌گردید.</p>
             </div>
 
             {/* مزایا */}

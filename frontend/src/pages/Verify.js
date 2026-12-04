@@ -100,6 +100,7 @@ const Verify = () => {
       if (data.access) localStorage.setItem("access", data.access);
       if (data.refresh) localStorage.setItem("refresh", data.refresh);
       if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
+      window.dispatchEvent(new Event('session:changed'));
       setStatus("success");
       setTimeout(() => {
         navigate(data.user && data.user.role === "admin" ? "/admin" : "/dashboard");

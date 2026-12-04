@@ -11,6 +11,7 @@ const EMPTY = {
   instagram_url: "",
   telegram_url: "",
   announcement: "",
+  shipping_cost: "150000",
 };
 
 const StoreSettingsSection = () => {
@@ -49,6 +50,7 @@ const StoreSettingsSection = () => {
           instagram_url: form.instagram_url.trim(),
           telegram_url: form.telegram_url.trim(),
           announcement: form.announcement.trim(),
+          shipping_cost: form.shipping_cost,
         }),
       });
       setForm({ ...EMPTY, ...data });
@@ -74,7 +76,7 @@ const StoreSettingsSection = () => {
         <div>
           <span className="adm-section__kicker"><FiSettings /> تنظیمات فروشگاه</span>
           <h1 className="adm-section__title">تنظیمات فروشگاه</h1>
-          <p className="adm-section__desc">اطلاعات پایه فروشگاه — نام، راه‌های ارتباطی و اعلان سایت</p>
+          <p className="adm-section__desc">اطلاعات فروشگاه، راه‌های ارتباطی و هزینه ارسال</p>
         </div>
         <button type="button" className="adm-btn" onClick={load}><FiRefreshCw /> بازگردانی</button>
       </div>
@@ -83,6 +85,16 @@ const StoreSettingsSection = () => {
       {notice && <div className="adm-state adm-state--success"><FiCheckCircle /> <span>{notice}</span></div>}
 
       <form className="adm-form" onSubmit={save}>
+        <section className="adm-panel">
+          <h2 className="adm-panel__title">هزینه ارسال</h2>
+          <div className="adm-form__grid">
+            <label className="adm-field">
+              <span>هزینه ثابت ارسال (تومان)</span>
+              <input type="number" min="0" step="1" required value={form.shipping_cost} onChange={(e) => change("shipping_cost", e.target.value)} />
+              <small>این مبلغ برای تمام شهرها و هر تعداد کالا یکسان است.</small>
+            </label>
+          </div>
+        </section>
         <section className="adm-panel">
           <h2 className="adm-panel__title">اطلاعات فروشگاه</h2>
           <div className="adm-form__grid">
@@ -118,7 +130,7 @@ const StoreSettingsSection = () => {
             </label>
             <label className="adm-field adm-field--full">
               <span>اعلان سایت (در صفحه اصلی نمایش داده می‌شود)</span>
-              <input type="text" value={form.announcement} onChange={(e) => change("announcement", e.target.value)} placeholder="مثلاً: ارسال رایگان برای خرید بالای ۲ میلیون تومان" />
+              <input type="text" value={form.announcement} onChange={(e) => change("announcement", e.target.value)} placeholder="متن اعلان سایت" />
             </label>
           </div>
         </section>

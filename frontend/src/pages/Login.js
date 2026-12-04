@@ -55,6 +55,7 @@ const Login = () => {
       localStorage.setItem("access", data.access);
       if (remember) localStorage.setItem("refresh", data.refresh);
       localStorage.setItem("user", JSON.stringify(data.user));
+      window.dispatchEvent(new Event('session:changed'));
       navigate(data.user.role === "admin" ? "/admin" : "/dashboard");
     } catch (requestError) { setError(requestError.message === "Failed to fetch" ? "ارتباط با سرور برقرار نشد. دوباره تلاش کنید." : requestError.message); }
     finally { setBusy(false); }

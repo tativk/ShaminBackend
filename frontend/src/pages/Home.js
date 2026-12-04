@@ -8,7 +8,6 @@ import {
   FiHeadphones,
   FiCreditCard,
   FiAward,
-  FiMail,
   FiHeart,
 } from "react-icons/fi";
 import { FaStar } from "react-icons/fa";

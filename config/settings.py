@@ -183,7 +183,9 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 
 
-PAYMENT_SERVICE = env('PAYMENT_SERVICE', default='mock')
+PAYMENT_SERVICE = env('PAYMENT_SERVICE', default='zarinpal').strip().lower()
+ZARINPAL_MERCHANT_ID = env('ZARINPAL_MERCHANT_ID', default='').strip()
+PAYMENT_CALLBACK_URL = env('PAYMENT_CALLBACK_URL', default='https://shamingallerry.ir/payment/callback')
 BACKEND_BASE_URL = env('BACKEND_BASE_URL', default='http://localhost:8000')
 
 # mobin

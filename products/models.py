@@ -58,10 +58,17 @@ class Product(models.Model):
         )
 
     def price_for_weight(self, weight) -> Decimal:
-        """قیمت پایه یک حجم مشخص — حجم بدون قیمت اختصاصی از قیمت پایه استفاده می‌کند."""
-        field = f'price_{weight}' if weight in (15, 20, 30, 50, 100) else None
-        specific = getattr(self, field) if field else None
-        return specific if specific is not None else self.price
+        """For perfume, price is the undiscounted rate for one gram."""
+        return self.price * weight if self.category == 'perfume' else self.price
+
+    def sale_weights(self):
+        # Preserve explicitly configured sizes; otherwise offer whole grams up to 100.
+        if not self.available_weights:
+            return range(1, 101)
+        weights = {w for w in self.available_weights if type(w) is int and w > 0}
+        if self.category == 'perfume':
+            weights.add(10)
+        return sorted(weights)
 
     def final_price_for_weight(self, weight) -> Decimal:
         return (self.price_for_weight(weight) * (Decimal('100') - self.discount_percent) / Decimal('100')).quantize(

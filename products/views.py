@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from config.permissions import IsStaffUser
 
 from .models import Brand, Product
+from .pagination import ProductPagination
 from .search import build_product_search_q
 from .serializers import (
     AdminProductSerializer,
@@ -17,6 +18,7 @@ from .serializers import (
 
 class ProductViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.AllowAny]
+    pagination_class = ProductPagination
 
     def get_queryset(self):
         queryset = Product.objects.filter(is_active=True).select_related('brand').prefetch_related('images')
@@ -39,7 +41,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
         if self.request.query_params.get('best_seller') in ('true', '1'):
             queryset = queryset.filter(is_best_seller=True)
 
-        return queryset.order_by('-created_at')
+        return queryset.order_by('-created_at', '-pk')
 
     def get_serializer_class(self):
         if self.action == 'retrieve':
@@ -51,7 +53,8 @@ class AdminProductViewSet(viewsets.ModelViewSet):
     """CRUD کامل محصولات برای پنل ادمین (شامل محصولات غیرفعال)."""
     permission_classes = [IsStaffUser]
     serializer_class = AdminProductSerializer
-    queryset = Product.objects.all().select_related('brand').prefetch_related('images')
+    pagination_class = ProductPagination
+    queryset = Product.objects.all().select_related('brand').prefetch_related('images').order_by('-created_at', '-pk')
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -76,4 +79,5 @@ class BrandListView(ListAPIView):
     """فهرست برندها برای فرم محصولات (و فیلتر فروشگاه)."""
     permission_classes = [permissions.AllowAny]
     serializer_class = BrandSerializer
-    queryset = Brand.objects.all().order_by('name')
+    pagination_class = ProductPagination
+    queryset = Brand.objects.all().order_by('name', 'pk')

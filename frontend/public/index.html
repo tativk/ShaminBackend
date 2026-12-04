@@ -1,43 +1,142 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
-    <meta
-      name="description"
-      content="Web site created using create-react-app"
-    />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
-    <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-    -->
-    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    <!--
-      Notice the use of %PUBLIC_URL% in the tags above.
-      It will be replaced with the URL of the `public` folder during the build.
-      Only files inside the `public` folder can be referenced from the HTML.
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
 
-      Unlike "/favicon.ico" or "favicon.ico", "%PUBLIC_URL%/favicon.ico" will
-      work correctly both with client-side routing and a non-root public URL.
-      Learn how to configure a non-root public URL by running `npm run build`.
-    -->
-    <title>گالری شمین</title>
-  </head>
-  <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
+  <title>گالری شمین | فروشگاه اینترنتی عطر، لوازم آرایشی و اکسسوری</title>
 
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
+  <meta name="description" content="خرید آنلاین عطر و ادکلن اصل، لوازم آرایشی و بهداشتی و اکسسوری از گالری شمین با ضمانت اصالت کالا و ارسال به سراسر ایران."/>
+  <meta name="keywords" content="گالری شمین, خرید عطر, ادکلن اصل, لوازم آرایشی, لوازم بهداشتی, اکسسوری, فروشگاه اینترنتی عطر"/>
+  <meta name="robots" content="index, follow"/>
+  <meta name="theme-color" content="#0e2f24"/>
 
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
-  </body>
+  <link rel="canonical" href="/" data-canonical/>
+
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="گالری شمین"/>
+  <meta property="og:locale" content="fa_IR"/>
+  <meta property="og:title" content="گالری شمین | فروشگاه اینترنتی عطر، لوازم آرایشی و اکسسوری"/>
+  <meta property="og:description" content="خرید آنلاین عطر و ادکلن اصل، لوازم آرایشی و بهداشتی و اکسسوری از گالری شمین با ضمانت اصالت کالا و ارسال به سراسر ایران."/>
+  <meta property="og:image" content="/logo512.png"/>
+  <meta name="twitter:card" content="summary"/>
+
+  <link rel="icon" href="/favicon.ico"/>
+  <link rel="apple-touch-icon" href="/logo192.png"/>
+  <link rel="manifest" href="/manifest.json"/>
+  <link rel="stylesheet" href="/footer-mobile.css?v=7"/>
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Store",
+      "name": "گالری شمین",
+      "description": "فروشگاه اینترنتی عطر و ادکلن، لوازم آرایشی و بهداشتی و اکسسوری با ضمانت اصالت کالا و ارسال به سراسر ایران.",
+      "image": "/logo512.png",
+      "priceRange": "۱۰۰٬۰۰۰ - ۱۰٬۰۰۰٬۰۰۰ تومان",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "تهران",
+        "addressRegion": "تهران",
+        "addressCountry": "IR"
+      },
+      "telephone": "+98-9185642392",
+      "email": "shamingallery1401@gmail.com",
+      "sameAs": [
+        "https://instagram.com/shamin_galerri",
+        "https://t.me/Shamin_Galerri"
+      ]
+    }
+  </script>
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://shamingallerry.ir/#website",
+          "url": "https://shamingallerry.ir/",
+          "name": "گالری شمین",
+          "alternateName": "Shamin Gallery",
+          "inLanguage": "fa-IR",
+          "publisher": {
+            "@id": "https://shamingallerry.ir/#org"
+          },
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": {
+              "@type": "EntryPoint",
+              "urlTemplate": "https://shamingallerry.ir/products?search={search_term_string}"
+            },
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://shamingallerry.ir/#org",
+          "name": "گالری شمین",
+          "alternateName": "Shamin Gallery",
+          "url": "https://shamingallerry.ir/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://shamingallerry.ir/logo512.png"
+          },
+          "sameAs": [
+            "https://instagram.com/shamin_galerri",
+            "https://t.me/Shamin_Galerri"
+          ]
+        }
+      ]
+    }
+  </script>
+
+  <link rel="stylesheet" href="/static/css/main.3953f35e.css"/>
+  <script defer src="/static/js/main.b1a84840.js"></script>
+</head>
+
+<body>
+  <noscript>برای استفاده از گالری شمین لطفاً جاوااسکریپت مرورگر خود را فعال کنید.</noscript>
+  <div id="root"></div>
+
+  <script>
+    (function () {
+      var sx = 0, sy = 0, el = null;
+
+      document.addEventListener("touchstart", function (e) {
+        var b = e.target && e.target.closest
+          ? e.target.closest(".hero__banner")
+          : null;
+
+        if (b) {
+          el = b;
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchend", function (e) {
+        if (!el) return;
+
+        var dx = e.changedTouches[0].clientX - sx;
+        var dy = e.changedTouches[0].clientY - sy;
+
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          var sec = el.closest(".hero");
+          var arr = sec ? sec.querySelectorAll(".hero__arrow") : [];
+
+          if (arr.length === 2) {
+            if (dx < 0) {
+              arr[1].click();
+            } else {
+              arr[0].click();
+            }
+          }
+        }
+
+        el = null;
+      }, { passive: true });
+    })();
+  </script>
+</body>
 </html>

@@ -6,44 +6,44 @@ import './PaymentCallback.css';
 const STATES = {
   success: {
     label: 'پرداخت موفق',
-    title: 'خریدتان مبارک!',
-    description: 'پرداخت شما تأیید شد و سفارشتان با موفقیت ثبت شد. از همراهی شما با شامین سپاسگزاریم.',
+    title: 'پرداخت با موفقیت تأیید شد',
+    description: 'پرداخت شما تأیید و سفارش شما ثبت شد. از اعتماد شما به گالری شمین سپاسگزاریم.',
     icon: FiCheck,
-    note: 'برای مشاهده سفارش‌ها، به حساب کاربری خود بروید.',
+    note: 'برای مشاهده و پیگیری سفارش، به حساب کاربری خود مراجعه کنید.',
   },
   failed: {
     label: 'پرداخت ناموفق',
     title: 'پرداخت تأیید نشد',
-    description: 'این پرداخت با موفقیت انجام نشد. وضعیت سفارش را در حساب کاربری خود بررسی کنید.',
+    description: 'پرداخت این سفارش تأیید نشد. لطفاً وضعیت سفارش را در حساب کاربری خود بررسی کنید.',
     icon: FiAlertCircle,
-    note: 'اگر مبلغی از حسابتان کسر شده، پیش از پرداخت دوباره وضعیت تراکنش را بررسی کنید.',
+    note: 'در صورت کسر وجه، پیش از پرداخت مجدد، وضعیت تراکنش را با پشتیبانی پیگیری کنید.',
   },
   cancelled: {
     label: 'پرداخت لغو شد',
-    title: 'از پرداخت منصرف شدید',
-    description: 'فرآیند پرداخت تکمیل نشد. می‌توانید به فروشگاه برگردید یا سفارش‌های خود را در حساب کاربری ببینید.',
+    title: 'پرداخت این سفارش لغو شد',
+    description: 'پرداخت این سفارش تکمیل نشد. برای بررسی جزئیات، به حساب کاربری خود مراجعه کنید.',
     icon: FiX,
-    note: 'این صفحه تأییدیه پرداخت نیست.',
+    note: 'این سفارش به‌عنوان پرداخت‌شده ثبت نشده است.',
   },
   pending: {
     label: 'در حال بررسی',
     title: 'در انتظار نتیجه پرداخت',
-    description: 'نتیجه نهایی پرداخت هنوز مشخص نشده است. پس از دریافت تأیید، وضعیت تراکنش به‌روزرسانی می‌شود.',
+    description: 'نتیجه نهایی پرداخت هنوز مشخص نشده است. لطفاً برای بررسی مجدد، این صفحه را تازه‌سازی کنید.',
     icon: FiClock,
-    note: 'تا مشخص شدن نتیجه، پرداخت دیگری انجام ندهید.',
+    note: 'تا مشخص شدن نتیجه، از پرداخت مجدد خودداری کنید.',
   },
   unknown: {
     label: 'وضعیت نامشخص',
     title: 'نتیجه پرداخت در دسترس نیست',
-    description: 'اطلاعات کافی برای نمایش نتیجه این تراکنش وجود ندارد. وضعیت سفارش را در حساب کاربری بررسی کنید.',
+    description: 'در حال حاضر امکان دریافت نتیجه تراکنش وجود ندارد. لطفاً وضعیت سفارش را در حساب کاربری بررسی کنید.',
     icon: FiAlertCircle,
-    note: 'نمایش این صفحه به معنی تأیید پرداخت نیست.',
+    note: 'تا مشخص شدن وضعیت تراکنش، از پرداخت مجدد خودداری کنید.',
   },
 };
 
 // Presentational page only. Pass verified data through props when integrating later.
 // URL parameters intentionally do not determine payment success.
-export default function PaymentCallback({ status = 'success', orderId = null, referenceId = null }) {
+export default function PaymentCallback({ status = 'unknown', orderId = null, referenceId = null }) {
   const stateKey = Object.prototype.hasOwnProperty.call(STATES, status) ? status : 'unknown';
   const state = STATES[stateKey];
   const StatusIcon = state.icon;
@@ -60,7 +60,7 @@ export default function PaymentCallback({ status = 'success', orderId = null, re
 
   return (
     <main className={`payment-callback payment-callback--${stateKey}`} dir="rtl">
-      <section className="payment-callback__hero" aria-label="شامین گالری">
+      <section className="payment-callback__hero" aria-label="گالری شمین">
         <img className="payment-callback__hero-image" src="/banner-cart.png" alt="" />
         <div className="payment-callback__hero-inner">
           <div className="payment-callback__hero-copy">
@@ -119,7 +119,7 @@ export default function PaymentCallback({ status = 'success', orderId = null, re
           </div>
           <p className="payment-callback__note">{state.note}</p>
         </section>
-        <p className="payment-callback__signature">با مهر، شامین گالری</p>
+        <p className="payment-callback__signature">با احترام، گالری شمین</p>
       </div>
     </main>
   );

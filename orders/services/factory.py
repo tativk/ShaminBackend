@@ -1,22 +1,13 @@
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 
-from .base import BasePaymentService
 from .mock_payment import MockPaymentService
+from .zarinpal import ZarinpalService
 
 
-def get_payment_service() -> BasePaymentService:
-    """
-    بعداً کافیه اینجا ZarinPal یا IDPay اضافه بشه
-    و PAYMENT_SERVICE رو در .env عوض کنی.
-    """
-    provider = getattr(settings, 'PAYMENT_SERVICE', 'mock').lower()
-
-    if provider == 'mock':
-        return MockPaymentService(base_url=settings.BACKEND_BASE_URL)
-
-    # آینده:
-    # if provider == 'zarinpal':
-    #     from .zarinpal import ZarinpalService
-    #     return ZarinpalService(merchant_id=settings.ZARINPAL_MERCHANT_ID)
-
-    raise ValueError(f'PAYMENT_SERVICE ناشناخته: {provider}')
+def get_payment_service():
+    if settings.PAYMENT_SERVICE == 'zarinpal':
+        return ZarinpalService(settings.ZARINPAL_MERCHANT_ID)
+    if settings.PAYMENT_SERVICE == 'mock' and settings.DEBUG:
+        return MockPaymentService(settings.BACKEND_BASE_URL)
+    raise ImproperlyConfigured('تنظیمات درگاه پرداخت کامل نیست.')

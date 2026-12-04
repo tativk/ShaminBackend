@@ -92,6 +92,7 @@ class StoreSetting(models.Model):
     instagram_url = models.URLField("اینستاگرام", blank=True, default="")
     telegram_url = models.URLField("تلگرام", blank=True, default="")
     announcement = models.CharField("اعلان سایت", max_length=200, blank=True, default="")
+    shipping_cost = models.PositiveIntegerField("هزینه ثابت ارسال (تومان)", default=150000)
     updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
 
     class Meta:

@@ -30,6 +30,7 @@ class VerifyResult:
     success: bool
     ref_id: str = ''         # شناسه پرداخت نهایی
     error_message: str = ''
+    retryable: bool = False
 
 
 class BasePaymentService(ABC):

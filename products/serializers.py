@@ -51,9 +51,9 @@ class ProductListSerializer(serializers.ModelSerializer):
     @staticmethod
     def _weights(obj):
         """حجم‌های موجود — اگر مدیر تنظیم کرده باشد فقط همان‌ها، وارنا همهِ استاندارد."""
-        weights = obj.available_weights or [15, 20, 30, 50, 100]
-        valid = [w for w in weights if w in (10, 15, 20, 30, 50, 100)]
-        return sorted(set(valid)) or [15, 20, 30, 50, 100]
+        weights = obj.available_weights or [10, 20, 30, 50, 100]
+        valid = [w for w in weights if w in (10, 20, 30, 50, 100)]
+        return sorted(set(valid)) or [10, 20, 30, 50, 100]
 
 
     def get_final_price(self, obj) -> Decimal:

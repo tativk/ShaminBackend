@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useRef,useState}from"react";
 import{useNavigate}from"react-router-dom";
 
-import{FiHome,FiShoppingBag,FiBox,FiUsers,FiTag,FiBarChart2,FiSettings,FiLogOut,FiBell,FiSearch,FiMenu,FiX,FiSun,FiMoon,FiCalendar,FiChevronLeft,FiChevronDown,FiUser,FiMessageSquare,FiSave,FiEye,FiEyeOff,FiCheckCircle,FiAlertCircle,FiShield,FiPhone,FiCamera,FiTrash2,FiGlobe}from"react-icons/fi";
+import{FiHome,FiShoppingBag,FiBox,FiUsers,FiTag,FiBarChart2,FiSettings,FiLogOut,FiBell,FiSearch,FiMenu,FiX,FiSun,FiMoon,FiCalendar,FiChevronLeft,FiChevronDown,FiUser,FiMessageSquare,FiEye,FiEyeOff,FiCheckCircle,FiAlertCircle,FiShield,FiPhone,FiCamera,FiTrash2,FiGlobe}from"react-icons/fi";
 import DashboardOverview from"../components/Dashboard";
 
 import Orders from"../components/Orders";
@@ -12,7 +12,7 @@ import ReportsSection from"../components/admin/ReportsSection";
 import StoreSettingsSection from"../components/admin/StoreSettingsSection";
 import ManagersSection from"../components/admin/ManagersSection";
 import ReviewsSection from"../components/admin/ReviewsSection";
-import{apiRequest,getAssetUrl}from"../api";
+import{apiRequest}from"../api";
 import"./AdminPanel.css";
 import"./AdminNotifications.css";
 const shaminDashboardMenu=[
@@ -54,7 +54,7 @@ const shaminAdminRef=useRef(null);
 const shaminSearchRef=useRef(null);
 const notificationRef=useRef(null);
 const notificationButtonRef=useRef(null);
-const notificationRequest=useRef(0);
+const notificationRequest=useRef({version:0});
 const notificationWrite=useRef(false);
 const[notificationsOpen,setNotificationsOpen]=useState(false);
 const[notifications,setNotifications]=useState([]);
@@ -67,23 +67,24 @@ const[nextNotification,setNextNotification]=useState(null);
 const[latestNotification,setLatestNotification]=useState(null);
 const loadNotifications=useCallback(async(before=null,quiet=false)=>{
 if(notificationWrite.current)return;
-const requestId=++notificationRequest.current;
+const requestId=++notificationRequest.current.version;
 if(!quiet)setNotificationLoading(true);
 try{
 const data=await apiRequest(`/admin/notifications/?unread=${unreadOnly}${before?`&before=${before}`:""}`);
-if(requestId!==notificationRequest.current)return;
+if(requestId!==notificationRequest.current.version)return;
 setNotifications(previous=>before?[...previous,...data.results.filter(item=>!previous.some(old=>old.id===item.id))]:quiet&&!unreadOnly?[...data.results,...previous.filter(item=>item.id<(data.results[data.results.length-1]?.id||0))]:data.results);
 setUnreadCount(data.unread_count);if(!quiet||unreadOnly)setNextNotification(data.next_before);setLatestNotification(data.latest_id);setNotificationError("");
-}catch(error){if(requestId===notificationRequest.current)setNotificationError("اعلان‌ها دریافت نشدند. اتصال را بررسی و دوباره تلاش کنید.")}
-finally{if(requestId===notificationRequest.current)setNotificationLoading(false)}
+}catch(error){if(requestId===notificationRequest.current.version)setNotificationError("اعلان‌ها دریافت نشدند. اتصال را بررسی و دوباره تلاش کنید.")}
+finally{if(requestId===notificationRequest.current.version)setNotificationLoading(false)}
 },[unreadOnly]);
 useEffect(()=>{
 if(!adminUser)return;
+const requestState=notificationRequest.current;
 loadNotifications();
 const timer=setInterval(()=>{if(!document.hidden)loadNotifications(null,true)},30000);
 const refresh=()=>{if(!document.hidden)loadNotifications(null,true)};
 document.addEventListener("visibilitychange",refresh);
-return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",refresh);notificationRequest.current++};
+return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",refresh);requestState.version++};
 },[adminUser,loadNotifications,notificationsOpen]);
 useEffect(()=>{
 if(!notificationsOpen)return;
@@ -97,7 +98,7 @@ const markNotificationsRead=async(item=null)=>{
 if(notificationWrite.current||(!item&&!latestNotification))return;
 notificationWrite.current=true;
 setNotificationSaving(true);setNotificationError("");
-notificationRequest.current++;
+notificationRequest.current.version++;
 try{
 const data=await apiRequest("/admin/notifications/",{method:"POST",body:JSON.stringify(item?{id:item.id}:{through:latestNotification})});
 setUnreadCount(data.unread_count);
@@ -154,6 +155,7 @@ return()=>{document.removeEventListener("mousedown",shaminHandleOutsideClick);do
 },[]);
 const shaminHandleLogout=()=>{
 ["access","refresh","access_token","refresh_token","user"].forEach(key=>localStorage.removeItem(key));
+window.dispatchEvent(new Event('session:changed'));
 navigate("/Login");
 };
 const shaminAdminName=adminUser?[adminUser.first_name,adminUser.last_name].filter(Boolean).join(" ")||"مدیر سایت":"مدیر سایت";

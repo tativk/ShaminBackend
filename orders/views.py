@@ -24,6 +24,7 @@ from .serializers import (
 )
 from .services.base import PaymentRequest, VerifyRequest
 from .services.factory import get_payment_service
+from .services.stock import release_stock
 
 # سفارش‌هایی که در آمار فروش حساب می‌شوند
 REVENUE_STATUSES = (Order.Status.PAID, Order.Status.SHIPPING, Order.Status.COMPLETED)
@@ -48,7 +49,7 @@ class CreateOrderView(APIView):
         cart = data['cart']
 
         try:
-            order = self._create_order(
+            order, payment_url = self._create_order(
                 user=request.user,
                 cart=cart,
                 city=data['city'],
@@ -58,7 +59,9 @@ class CreateOrderView(APIView):
                 discount=cart.discount_amount,
                 coupon_code=cart.coupon.code if cart.coupon_id and cart.coupon.is_active else '',
             )
-        except Exception as exc:  # noqa: BLE001
+        except ConnectionError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+        except ValueError as exc:
             return Response(
                 {'detail': str(exc)},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -67,6 +70,7 @@ class CreateOrderView(APIView):
         return Response(
             {
                 'order_id': order.id,
+                'payment_url': payment_url,
                 'status': order.status,
             },
             status=status.HTTP_201_CREATED,
@@ -74,9 +78,16 @@ class CreateOrderView(APIView):
 
     @transaction.atomic
     def _create_order(self, *, user, cart, city, address, postal_code, shipping_cost, discount, coupon_code):
+        from accounts.models import StoreSetting
+        settings_row = StoreSetting.load()
+        settings_row = StoreSetting.objects.select_for_update().get(pk=settings_row.pk)
+        if Decimal(shipping_cost) != settings_row.shipping_cost:
+            raise ValueError('هزینه ارسال تغییر کرده است. لطفاً سبد خرید را دوباره بررسی کنید.')
         # ── محاسبه مبلغ سفارش ──────────────────────────────────────────
         # قیمت هر آیتم بر اساس حجم انتخابی عطر محاسبه می‌شود
         items = cart.items.select_related('product').select_for_update()
+        if not list(items):
+            raise ValueError('سبد خرید خالی است.')
         items_total = Decimal('0')
         for item in items:
             items_total += item.unit_price * item.quantity
@@ -119,20 +130,18 @@ class CreateOrderView(APIView):
         OrderItem.objects.bulk_create(order_items)
 
         # ── خالی کردن سبد ──────────────────────────────────────────────
-        cart.items.all().delete()
+        cart.items.filter(pk__in=[item.pk for item in items]).delete()
         cart.coupon = None
         cart.save(update_fields=['coupon'])
 
-        # ── درگاه پرداخت — فعلاً قطع است ───────────────────────────────
-        # بعد از اتصال درگاه واقعی (زرین‌پال) این بخش برمی‌گردد:
-        # callback_url = ...
-        # payment_service = get_payment_service()
-        # result = payment_service.request_payment(PaymentRequest(...))
-        # order.payment_authority = result.authority
-        # order.save(update_fields=['payment_authority'])
-        # return order, result.payment_url
-
-        return order
+        result = get_payment_service().request_payment(PaymentRequest(
+            order.total_price, order.pk, settings.PAYMENT_CALLBACK_URL, f'سفارش شماره {order.pk} شمین گالری',
+        ))
+        if not result.success:
+            raise ConnectionError(result.error_message)
+        order.payment_authority = result.authority
+        order.save(update_fields=['payment_authority'])
+        return order, result.payment_url
 
 
 class MockGatewayView(APIView):
@@ -145,6 +154,8 @@ class MockGatewayView(APIView):
 
     def get(self, request):
         from .services.mock_payment import _pending
+        if not settings.DEBUG or settings.PAYMENT_SERVICE != 'mock':
+            return HttpResponse(status=404)
 
         authority = request.query_params.get('Authority', '')
         order_id = request.query_params.get('order_id', '')
@@ -204,7 +215,9 @@ class PaymentCallbackView(APIView):
     پارامترها: Authority, Status (سازگار با فرمت زرین‌پال)
     """
     permission_classes = []  # درگاه بدون auth redirect می‌کند
+    authentication_classes = []
 
+    @transaction.atomic
     def get(self, request):
         authority = request.query_params.get('Authority', '')
         payment_status = request.query_params.get('Status', '')
@@ -216,7 +229,7 @@ class PaymentCallbackView(APIView):
             )
 
         try:
-            order = Order.objects.get(payment_authority=authority)
+            order = Order.objects.select_for_update().get(payment_authority=authority)
         except Order.DoesNotExist:
             return Response(
                 {'detail': 'سفارش مرتبط با این تراکنش یافت نشد.'},
@@ -226,18 +239,13 @@ class PaymentCallbackView(APIView):
         # اگر قبلاً پردازش شده باشد
         if order.status != Order.Status.PENDING:
             return Response(
-                {'detail': 'این تراکنش قبلاً پردازش شده است.', 'status': order.status},
+                {'order_id': order.pk, 'ref_id': order.payment_ref_id, 'status': order.status},
                 status=status.HTTP_200_OK,
             )
 
         # کاربر از صفحه پرداخت انصراف داده
-        if payment_status != 'OK':
-            order.status = Order.Status.CANCELLED
-            order.save(update_fields=['status', 'updated_at'])
-            return Response(
-                {'detail': 'پرداخت لغو شد.', 'order_id': order.id},
-                status=status.HTTP_200_OK,
-            )
+        if payment_status not in ('OK', 'NOK'):
+            return Response({'detail': 'وضعیت بازگشت نامعتبر است.'}, status=400)
 
         # تأیید پرداخت
         payment_service = get_payment_service()
@@ -259,12 +267,12 @@ class PaymentCallbackView(APIView):
                 status=status.HTTP_200_OK,
             )
 
-        order.status = Order.Status.FAILED
+        if result.retryable:
+            return Response({'order_id': order.pk, 'status': order.status})
+        order.status = Order.Status.CANCELLED if payment_status == 'NOK' else Order.Status.FAILED
         order.save(update_fields=['status', 'updated_at'])
-        return Response(
-            {'detail': result.error_message or 'پرداخت ناموفق بود.', 'order_id': order.id},
-            status=status.HTTP_400_BAD_REQUEST,
-        )
+        release_stock(order)
+        return Response({'status': order.status, 'order_id': order.pk})
 
 
 class AdminOrdersView(APIView):
@@ -303,14 +311,32 @@ class AdminOrderStatusView(APIView):
     """به‌روزرسانی وضعیت سفارش از پنل ادمین."""
     permission_classes = [permissions.IsAuthenticated]
 
+    @transaction.atomic
     def patch(self, request, pk):
         if not (request.user.is_staff or request.user.is_superuser):
             return Response({'detail': 'Only staff can update order statuses.'}, status=status.HTTP_403_FORBIDDEN)
 
-        order = get_object_or_404(Order, pk=pk)
+        order = get_object_or_404(Order.objects.select_for_update(), pk=pk)
+        previous = order.status
         serializer = OrderStatusUpdateSerializer(order, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
+        target = serializer.validated_data.get('status', previous)
+        if previous in (Order.Status.CANCELLED, Order.Status.FAILED) and target != previous:
+            return Response({'detail': 'تغییر وضعیت سفارش بسته‌شده ممکن نیست.'}, status=400)
+        if target in (Order.Status.CANCELLED, Order.Status.FAILED) and previous != target:
+            if previous != Order.Status.PENDING or order.payment_ref_id:
+                return Response({'detail': 'لغو سفارش پرداخت‌شده نیاز به بررسی بازپرداخت دارد.'}, status=400)
+            if order.payment_authority:
+                result = get_payment_service().verify_payment(VerifyRequest(order.payment_authority, order.total_price))
+                if result.retryable:
+                    return Response({'detail': 'وضعیت پرداخت مشخص نیست؛ دوباره استعلام کنید.'}, status=409)
+                if result.success:
+                    order.status, order.payment_ref_id = Order.Status.PAID, result.ref_id
+                    order.save(update_fields=['status', 'payment_ref_id', 'updated_at'])
+                    return Response({'detail': 'پرداخت تأیید شد؛ سفارش لغو نشد.'}, status=409)
         order = serializer.save()
+        if previous == Order.Status.PENDING and target in (Order.Status.CANCELLED, Order.Status.FAILED):
+            release_stock(order)
         return Response(AdminOrderSerializer(order).data, status=status.HTTP_200_OK)
 
 

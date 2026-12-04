@@ -9,7 +9,6 @@ import Header from "../components/Header/Header";
 import Footer from "../components/Footer/Footer";
 import "./Home.css";
 import "./ProductList.css";
-import { isFavorite, toggleFavorite } from "../favorites";
 
 const CATEGORY_LABEL = { perfume: "عطر و ادکلن", cosmetic: "لوازم آرایشی", accessory: "اکسسوری" };
 const GENDER_LABEL = { male: "مردانه", female: "زنانه", unisex: "یونیسکس" };

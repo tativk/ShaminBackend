@@ -41,10 +41,14 @@ class CartView(APIView):
     def patch(self, request):
         serializer = CartCitySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        city_name = serializer.validated_data['city'].strip()
+        destination = serializer.validated_data['city']
+        if destination.isascii() and destination.isdecimal():
+            rate = ShippingRate.objects.filter(pk=int(destination)).first()
+        else:
+            rate = ShippingRate.objects.filter(city__iexact=destination).first()
+        if rate is None:
+            raise ValidationError({'city': 'شهر انتخاب‌شده در فهرست ارسال نیست.'})
         cart = locked_cart(request.user)
-        # شهر با نام متن آزاد مطابقت داده می‌شود؛ اگر در فهرست نبود، مقصد خالی می‌ماند
-        rate = ShippingRate.objects.filter(city__iexact=city_name).first()
         cart.city = rate
         cart.save(update_fields=['city'])
         return Response(CartSerializer(cart).data)
@@ -63,6 +67,8 @@ class CartItemsView(APIView):
         weight = serializer.validated_data.get('weight_grams')
         quantity = serializer.validated_data['quantity']
         if product.category == 'perfume':
+            if weight is not None and weight not in ALLOWED_WEIGHTS:
+                raise ValidationError({'weight_grams': 'این حجم برای سفارش جدید قابل انتخاب نیست.'})
             # عطر باید با یکی از حجم‌های مجاز سفارش داده شود
             # سازگاری با فرانت: اگر weight_grams ارسال نشد، مقدار quantity همان گرم انتخابی است
             if weight not in ALLOWED_WEIGHTS:
@@ -145,12 +151,14 @@ class ShippingProvincesView(APIView):
 
     def get(self, request):
         grouped = {}
+        from accounts.models import StoreSetting
+        shipping_cost = StoreSetting.load().shipping_cost
         for rate in ShippingRate.objects.all().order_by('city'):
             province = rate.province or 'سایر'
             if province not in grouped:
                 grouped[province] = {
                     'province': province,
-                    'cost': float(rate.cost),
+                    'cost': shipping_cost,
                     'cities': [],
                 }
             grouped[province]['cities'].append({'id': rate.id, 'city': rate.city})

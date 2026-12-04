@@ -31,8 +31,8 @@ const CATEGORY_LABEL = { perfume: "عطر و ادکلن", cosmetic: "لوازم 
 const GENDER_LABEL = { male: "مردانه", female: "زنانه", unisex: "یونیسکس" };
 const FALLBACK_IMAGE = "/logo.png";
 
-// حجم‌های مجاز عطر — بالای ۳۰ میل ارسال رایگان است
-const PERFUME_SIZES = [15, 20, 30, 50, 100];
+// حجم‌های نمایش‌داده‌شده در فروشگاه
+const PERFUME_SIZES = [10, 20, 30, 50, 100];
 
 const formatPrice = (value) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";
 
@@ -145,7 +145,7 @@ const ProductInfo = ({ product }) => {
   const wishlisted = has(product.id);
   const isPerfume = product.category === "perfume";
   const outOfStock = product.stock <= 0;
-  const [size, setSize] = useState(15);
+  const [size, setSize] = useState(10);
   const [quantity, setQuantity] = useState(1);
   // قیمت هر حجم — اگر ادمین قیمت اختصاصی نداده باشد، قیمت پایه استفاده می‌شود
   const currentSizePrice = (isPerfume && product.sizePrices?.[size]) || product.price;
@@ -256,7 +256,7 @@ const ProductInfo = ({ product }) => {
                 aria-pressed={size === option}
               >
                 {option.toLocaleString("fa-IR")} گرم
-                {option > 30 && <small>ارسال رایگان</small>}
+
               </button>
             ))}
           </div>
@@ -403,16 +403,14 @@ const ProductReviews = ({ productId, averageRating }) => {
   const [submitting, setSubmitting] = useState(false);
   const [submitState, setSubmitState] = useState(null); // {type:'success'|'error', text}
 
-  const loadReviews = () => {
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     apiRequest(`/reviews/product/${productId}/`)
-      .then((data) => setReviews(Array.isArray(data) ? data : data?.results || []))
-      .catch(() => setReviews([]))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    loadReviews();
+      .then((data) => { if (active) setReviews(Array.isArray(data) ? data : data?.results || []); })
+      .catch(() => { if (active) setReviews([]); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [productId]);
 
   const handleSubmit = (e) => {

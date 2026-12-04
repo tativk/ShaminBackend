@@ -19,7 +19,6 @@ const Dashboard = () => {
   const [section, setSection] = useState("overview");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
-  const [editingAddress, setEditingAddress] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -85,12 +84,7 @@ const Dashboard = () => {
     try { setProfile({ ...profile, ...(await apiRequest("/auth/profile/", { method: "PATCH", body: JSON.stringify({ first_name: profile.first_name, last_name: profile.last_name, email: profile.email }) })) }); setEditingProfile(false); setMessage("پروفایل شما ذخیره شد."); }
     catch (requestError) { setError(requestError.message); } finally { setSaving(false); }
   };
-  const saveAddress = async (event) => {
-    event.preventDefault(); setSaving(true); setError("");
-    try { setAddress(await apiRequest("/auth/address/", { method: "PUT", body: JSON.stringify(address) })); setEditingAddress(false); setMessage("آدرس شما ذخیره شد."); }
-    catch (requestError) { setError(requestError.message); } finally { setSaving(false); }
-  };
-  const logout = () => { ["access", "refresh", "access_token", "refresh_token", "user"].forEach((key) => localStorage.removeItem(key)); navigate("/Login"); };
+  const logout = () => { ["access", "refresh", "access_token", "refresh_token", "user"].forEach((key) => localStorage.removeItem(key)); window.dispatchEvent(new Event('session:changed')); navigate("/Login"); };
   const openNewAddress = () => {
     setAddrEditingId(null);
     setAddrForm({ province: "", city: "", street: "", postal_code: "", detail: "" });

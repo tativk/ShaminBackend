@@ -331,7 +331,7 @@ return(
 </label>
 <label className="sp-field sp-field-checkbox"><span>محصول پرفروش (نمایش در صفحه اصلی)</span><input type="checkbox" checked={form.is_best_seller} onChange={event=>changeForm("is_best_seller",event.target.checked)}/></label>
 {form.category==="perfume"&&(<>
-<label className="sp-field"><span>قیمت ۱۵ گرمی <small>(اختیاری)</small></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price_15} onChange={event=>changeForm("price_15",event.target.value.replace(/[^\d]/g,""))} placeholder="پیش‌فرض: قیمت اصلی"/><span>تومان</span></div></label>
+
 <label className="sp-field"><span>قیمت ۲۰ گرمی <small>(اختیاری)</small></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price_20} onChange={event=>changeForm("price_20",event.target.value.replace(/[^\d]/g,""))} placeholder="پیش‌فرض: قیمت اصلی"/><span>تومان</span></div></label>
 <label className="sp-field"><span>قیمت ۳۰ گرمی <small>(اختیاری)</small></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price_30} onChange={event=>changeForm("price_30",event.target.value.replace(/[^\d]/g,""))} placeholder="پیش‌فرض: قیمت اصلی"/><span>تومان</span></div></label>
 <label className="sp-field"><span>قیمت ۵۰ گرمی <small>(اختیاری)</small></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price_50} onChange={event=>changeForm("price_50",event.target.value.replace(/[^\d]/g,""))} placeholder="پیش‌فرض: قیمت اصلی"/><span>تومان</span></div></label>
