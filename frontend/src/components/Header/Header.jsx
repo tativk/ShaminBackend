@@ -16,6 +16,15 @@ const NAV_LINKS = [
   { label: "وبلاگ", to: "/blog" },
 ];
 
+function accountPath(signedIn) {
+  if (!signedIn) return '/register';
+  try {
+    return JSON.parse(localStorage.getItem('user'))?.role === 'admin' ? '/admin' : '/dashboard';
+  } catch {
+    return '/dashboard';
+  }
+}
+
 const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef(null);
@@ -64,7 +73,7 @@ const Header = () => {
 
         <div className="header__actions">
           <SearchBox variant="desktop" />
-          <Link to="/register" className="header__icon-btn" aria-label="ورود / ثبت نام">
+          <Link to={accountPath(signedIn)} className="header__icon-btn" aria-label={signedIn ? "پنل حساب من" : "ورود / ثبت نام"}>
             <FiUser />
           </Link>
           <Link to="/favorites" className="header__icon-btn" aria-label="علاقه‌مندی‌ها">

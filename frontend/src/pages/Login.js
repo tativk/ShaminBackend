@@ -37,7 +37,7 @@ const Login = () => {
     return () => clearTimeout(timer);
   }, [seconds]);
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [form, setForm] = useState({ identifier: "", password: "" });
 
   const handleChange = (e) => {
