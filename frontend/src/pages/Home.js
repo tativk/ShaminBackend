@@ -19,6 +19,7 @@ import { Link } from "react-router-dom";
 import blogPosts from "../data/blogPosts";
 import { useWishlist } from "../context/WishlistContext";
 import "./Home.css";
+import "./HomePagination.css";
 
 /* =========================================================
    DATA
@@ -328,7 +329,15 @@ const ProductCard = ({ product }) => {
   );
 };
 
+const HOME_PAGE_SIZE = 12;
+
 const BestSellingProducts = () => {
+  const [page, setPage] = useState(1);
+  const sectionRef = useRef(null);
+  const changePage = (next) => {
+    setPage(next);
+    sectionRef.current?.scrollIntoView({ block: "start" });
+  };
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -366,8 +375,11 @@ const BestSellingProducts = () => {
     return () => { ignore = true; };
   }, []);
 
+  const pageCount = Math.ceil(products.length / HOME_PAGE_SIZE);
+  const visible = products.slice((page - 1) * HOME_PAGE_SIZE, page * HOME_PAGE_SIZE);
+
   return (
-    <section className="container products-section" id="products">
+    <section ref={sectionRef} className="container products-section" id="products">
       <div className="section-title">
         <FiAward />
         <h2>محصولات پرفروش</h2>
@@ -379,11 +391,18 @@ const BestSellingProducts = () => {
       ) : products.length === 0 ? (
         <p className="products-state">هنوز محصولی ثبت نشده است.</p>
       ) : (
-        <div className="products-grid">
-          {products.map((p) => (
-            <ProductCard product={p} key={p.id} />
-          ))}
-        </div>
+        <>
+          <div className="products-grid">
+            {visible.map((p) => <ProductCard product={p} key={p.id} />)}
+          </div>
+          {pageCount > 1 && (
+            <nav className="home-product-pages" aria-label="صفحه‌بندی محصولات" dir="rtl">
+              <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)}>قبلی</button>
+              <span aria-live="polite">صفحهٔ {page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
+              <button type="button" disabled={page === pageCount} onClick={() => changePage(page + 1)}>بعدی</button>
+            </nav>
+          )}
+        </>
       )}
     </section>
   );
