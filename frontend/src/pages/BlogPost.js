@@ -3,15 +3,17 @@ import { Link, useParams, Navigate } from "react-router-dom";
 import { FiChevronLeft, FiClock, FiUser, FiTag } from "react-icons/fi";
 import Header from "../components/Header/Header";
 import Footer from "../components/Footer/Footer";
-import blogPosts, { getPostBySlug } from "../data/blogPosts";
+import { usePublishedPosts } from "../data/blogApi";
 import "./Home.css";
 import "./Blog.css";
 
 /* رندر بلوک‌های محتوا؛ ترتیب بلوک‌ها همان ترتیب نوشتار روزنامه‌ای است */
-const ContentBlock = ({ block }) => {
+export const ContentBlock = ({ block }) => {
+  if (!block || typeof block !== 'object') return null;
   switch (block.type) {
     case "heading":
       return <h2 className="newspaper__heading">{block.text}</h2>;
+    case "lead":
     case "paragraph":
       return <p className="newspaper__paragraph">{block.text}</p>;
     case "quote":
@@ -24,7 +26,7 @@ const ContentBlock = ({ block }) => {
     case "list":
       return (
         <ul className="newspaper__list">
-          {block.items.map((item, i) => (
+          {(Array.isArray(block.items)?block.items:[]).map((item, i) => (
             <li key={i}>{item}</li>
           ))}
         </ul>
@@ -36,7 +38,9 @@ const ContentBlock = ({ block }) => {
 
 const BlogPost = () => {
   const { slug } = useParams();
-  const post = getPostBySlug(slug);
+  const {posts:blogPosts,loading,error,retry}=usePublishedPosts();
+  const post = blogPosts.find(item=>item.slug===slug);
+  if (loading || error) return <div className="home-page blog-page" dir="rtl"><Header/><main className="container"><p role="status">{loading?'در حال دریافت مقاله…':'دریافت مقاله ناموفق بود.'}</p>{error && <button onClick={retry}>تلاش دوباره</button>}</main><Footer/></div>;
 
   if (!post) return <Navigate to="/blog" replace />;
 

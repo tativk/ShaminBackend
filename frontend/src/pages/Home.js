@@ -16,7 +16,7 @@ import { notifyCartAdded, notifyCartError } from "../cart-notice";
 import Header from "../components/Header/Header";
 import Footer from "../components/Footer/Footer";
 import { Link } from "react-router-dom";
-import blogPosts from "../data/blogPosts";
+import { usePublishedPosts } from "../data/blogApi";
 import { useWishlist } from "../context/WishlistContext";
 import "./Home.css";
 import "./HomePagination.css";
@@ -89,7 +89,7 @@ const FALLBACK_IMAGE = "/logo.png";
 
 
 
-const BLOG_POSTS = blogPosts;
+
 
 
 
@@ -433,7 +433,9 @@ const BlogCard = ({ post }) => (
   </Link>
 );
 
-const BlogSection = () => (
+const BlogSection = () => {
+  const {posts,loading,error,retry}=usePublishedPosts();
+  return (
   <section className="container blog-section">
     <div className="section-title">
       <FiAward />
@@ -444,12 +446,15 @@ const BlogSection = () => (
       </Link>
     </div>
     <div className="blog-grid">
-      {BLOG_POSTS.map((post) => (
+      {loading && <p>در حال دریافت مطالب…</p>}
+      {error && <button onClick={retry}>دریافت مطالب ناموفق بود؛ تلاش دوباره</button>}
+      {!loading && !error && !posts.length && <p>هنوز مقاله‌ای منتشر نشده است.</p>}
+      {posts.slice(0,4).map((post) => (
         <BlogCard post={post} key={post.slug} />
       ))}
     </div>
   </section>
-);
+);};
 
 /* =========================================================
    SECTION: NEWSLETTER

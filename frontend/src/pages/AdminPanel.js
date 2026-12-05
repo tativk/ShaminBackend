@@ -1,7 +1,7 @@
 import React,{useCallback,useEffect,useRef,useState}from"react";
 import{useNavigate}from"react-router-dom";
 
-import{FiHome,FiShoppingBag,FiBox,FiUsers,FiTag,FiBarChart2,FiSettings,FiLogOut,FiBell,FiSearch,FiMenu,FiX,FiSun,FiMoon,FiCalendar,FiChevronLeft,FiChevronDown,FiUser,FiMessageSquare,FiEye,FiEyeOff,FiCheckCircle,FiAlertCircle,FiShield,FiPhone,FiCamera,FiTrash2,FiGlobe}from"react-icons/fi";
+import{FiHome,FiShoppingBag,FiBox,FiUsers,FiTag,FiBarChart2,FiSettings,FiLogOut,FiBell,FiSearch,FiMenu,FiX,FiSun,FiMoon,FiCalendar,FiChevronLeft,FiChevronDown,FiUser,FiMessageSquare,FiEye,FiEyeOff,FiCheckCircle,FiAlertCircle,FiShield,FiPhone,FiCamera,FiTrash2,FiGlobe,FiBookOpen}from"react-icons/fi";
 import DashboardOverview from"../components/Dashboard";
 
 import Orders from"../components/Orders";
@@ -11,6 +11,7 @@ import DiscountsSection from"../components/admin/DiscountsSection";
 import ReportsSection from"../components/admin/ReportsSection";
 import StoreSettingsSection from"../components/admin/StoreSettingsSection";
 import ManagersSection from"../components/admin/ManagersSection";
+import BlogSection from"../components/admin/BlogSection";
 import ReviewsSection from"../components/admin/ReviewsSection";
 import{apiRequest}from"../api";
 import"./AdminPanel.css";
@@ -19,6 +20,7 @@ const shaminDashboardMenu=[
 {id:"dashboard",title:"پنل ادمین",icon:FiHome},
 {id:"orders",title:"سفارشات",icon:FiShoppingBag},
 {id:"products",title:"محصولات",icon:FiBox},
+{id:"blog",title:"وبلاگ",icon:FiBookOpen},
 {id:"reviews",title:"نظرها",icon:FiMessageSquare},
 {id:"customers",title:"مشتریان",icon:FiUsers},
 {id:"discounts",title:"تخفیف‌ها و پیشنهادها",icon:FiTag},
@@ -363,6 +365,7 @@ if(children){return children}
 if(activeSection==="dashboard"){return<DashboardOverview onNavigate={shaminHandleSectionChange}/>}
 if(activeSection==="orders"){return<Orders/>}
 if(activeSection==="products"){return<Products/>}
+if(activeSection==="blog"){return<BlogSection/>}
 if(activeSection==="reviews"){return<ReviewsSection/>}
 if(activeSection==="customers"){return<CustomersSection/>}
 if(activeSection==="discounts"){return<DiscountsSection/>}
