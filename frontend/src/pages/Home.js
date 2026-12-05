@@ -27,6 +27,7 @@ import "./HomePagination.css";
 
 const HERO_SLIDES = [
   {
+    category: "perfume",
     eyebrow: "عطر؛ امضای شخصیت شماست.",
     title: "عطر و ادکلن",
     description: "رایحه‌ای که حس خوب را ماندگار می‌کند؛.",
@@ -35,6 +36,7 @@ const HERO_SLIDES = [
       "/banner-perfume.jpg",
   },
   {
+    category: "cosmetic",
     eyebrow: "زیبایی روزمره شما",
     title: "لوازم آرایشی",
     description: "محصولاتی که پوست شما شایسته آن است.",
@@ -43,6 +45,7 @@ const HERO_SLIDES = [
       "/banner-cosmetics.jpg",
   },
   {
+    category: "accessory",
     eyebrow: "جزئیاتی که فرق می‌کنند",
     title: "اکسسوری ",
     description: "اکسسوری‌هایی برای تکمیل جذابیت شما.",
@@ -150,10 +153,10 @@ const Hero = () => {
           <span className="hero__eyebrow">{slide.eyebrow}</span>
           <h1 className="hero__title">{slide.title}</h1>
           <p className="hero__desc">{slide.description}</p>
-          <a href="#products" className="btn btn--primary hero__cta">
+          <Link to={`/products?category=${slide.category}`} className="btn btn--primary hero__cta" aria-label={`${slide.cta} ${slide.title.trim()}`}>
             {slide.cta}
             <FiChevronLeft />
-          </a>
+          </Link>
         </div>
         <div className="hero__image-wrap">
           <img src={slide.image} alt={slide.title} className="hero__image" />
