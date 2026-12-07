@@ -11,6 +11,7 @@ class Brand(models.Model):
 
 
 class Product(models.Model):
+    PERFUME_WEIGHTS = (10, 15, 20, 30, 50, 100)
     CATEGORY_CHOICES = [
         ('perfume', 'Perfume'),
         ('cosmetic', 'Cosmetic'),
@@ -62,13 +63,8 @@ class Product(models.Model):
         return self.price * weight if self.category == 'perfume' else self.price
 
     def sale_weights(self):
-        # Preserve explicitly configured sizes; otherwise offer whole grams up to 100.
-        if not self.available_weights:
-            return range(1, 101)
-        weights = {w for w in self.available_weights if type(w) is int and w > 0}
-        if self.category == 'perfume':
-            weights.add(10)
-        return sorted(weights)
+        # All perfumes use the same sale sizes. Keep legacy values in storage.
+        return list(self.PERFUME_WEIGHTS) if self.category == 'perfume' else []
 
     def final_price_for_weight(self, weight) -> Decimal:
         return (self.price_for_weight(weight) * (Decimal('100') - self.discount_percent) / Decimal('100')).quantize(

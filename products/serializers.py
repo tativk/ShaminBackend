@@ -32,6 +32,10 @@ class ProductListSerializer(serializers.ModelSerializer):
     final_price = serializers.SerializerMethodField()
     main_image = serializers.SerializerMethodField()
     size_prices = serializers.SerializerMethodField()
+    available_weights = serializers.SerializerMethodField()
+
+    def get_available_weights(self, obj):
+        return obj.sale_weights() if obj.category == 'perfume' else obj.available_weights
 
     class Meta:
         model = Product
@@ -46,14 +50,7 @@ class ProductListSerializer(serializers.ModelSerializer):
         """قیمت نهایی هر حجم عطر — برای محصولات غیرعطری None."""
         if obj.category != 'perfume':
             return None
-        return {str(w): obj.final_price_for_weight(w) for w in self._weights(obj)}
-
-    @staticmethod
-    def _weights(obj):
-        """حجم‌های موجود — اگر مدیر تنظیم کرده باشد فقط همان‌ها، وارنا همهِ استاندارد."""
-        weights = obj.available_weights or [10, 20, 30, 50, 100]
-        valid = [w for w in weights if w in (10, 20, 30, 50, 100)]
-        return sorted(set(valid)) or [10, 20, 30, 50, 100]
+        return {str(w): obj.final_price_for_weight(w) for w in obj.sale_weights()}
 
 
     def get_final_price(self, obj) -> Decimal:

@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from products.models import Product
 from .models import Cart, CartItem, ShippingRate
 
 
@@ -77,4 +78,4 @@ class AddItemSerializer(QuantitySerializer):
     weight_grams = serializers.IntegerField(required=False, allow_null=True)
 
 
-ALLOWED_WEIGHTS = (10, 20, 30, 50, 100)
+ALLOWED_WEIGHTS = Product.PERFUME_WEIGHTS

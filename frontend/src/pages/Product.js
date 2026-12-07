@@ -32,7 +32,7 @@ const GENDER_LABEL = { male: "مردانه", female: "زنانه", unisex: "یو
 const FALLBACK_IMAGE = "/logo.png";
 
 // حجم‌های نمایش‌داده‌شده در فروشگاه
-const PERFUME_SIZES = [10, 20, 30, 50, 100];
+const PERFUME_SIZES = [10, 15, 20, 30, 50, 100];
 
 const formatPrice = (value) => new Intl.NumberFormat("fa-IR").format(value) + " تومان";
 
@@ -148,11 +148,11 @@ const ProductInfo = ({ product }) => {
   const [size, setSize] = useState(10);
   const [quantity, setQuantity] = useState(1);
   // قیمت هر حجم — اگر ادمین قیمت اختصاصی نداده باشد، قیمت پایه استفاده می‌شود
-  const currentSizePrice = (isPerfume && product.sizePrices?.[size]) || product.price;
-  const currentSizeOldPrice =
-    product.oldPrice && (isPerfume && product.sizePrices?.[size])
-      ? Math.round(product.sizePrices[size] * 100 / (100 - (product.discountPercent || 0)))
-      : product.oldPrice;
+  const currentSizePrice = isPerfume
+    ? (product.sizePrices?.[size] ?? Number(((product.oldPrice ?? product.price) * size * (100 - (product.discountPercent || 0)) / 100).toFixed(2)))
+    : product.price;
+  const currentSizeOldPrice = isPerfume && product.oldPrice != null
+    ? product.oldPrice * size : product.oldPrice;
   const [adding, setAdding] = useState(false);
   const [cartMessage, setCartMessage] = useState(null); // {type:'success'|'error', text}
 

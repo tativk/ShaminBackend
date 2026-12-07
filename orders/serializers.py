@@ -108,8 +108,6 @@ class CreateOrderSerializer(serializers.Serializer):
 
         # بررسی موجودی همه آیتم‌ها پیش از ثبت سفارش
         for item in cart.items.select_related('product'):
-            if item.product.category == 'perfume' and item.weight_grams == 15:
-                raise serializers.ValidationError('حجم ۱۵ گرم دیگر عرضه نمی‌شود؛ آن را از سبد خرید حذف کنید.')
             if item.product.stock < item.quantity:
                 raise serializers.ValidationError(
                     f'موجودی «{item.product.name}» کافی نیست '
