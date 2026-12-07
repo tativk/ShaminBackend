@@ -137,8 +137,8 @@ class AdminBlogView(_BlogAPIView):
 class AdminBlogDetailView(_BlogAPIView):
     permission_classes = [IsStaffUser]
 
-    def put(self, request, slug):
-        obj = get_object_or_404(BlogPost, slug=slug)
+    def put(self, request, **lookup):
+        obj = get_object_or_404(BlogPost, **lookup)
         data, image_file, image_url = AdminBlogView._parse_request(request)
         s = BlogPostSerializer(obj, data=data)
         s.is_valid(raise_exception=True)
@@ -146,8 +146,8 @@ class AdminBlogDetailView(_BlogAPIView):
         AdminBlogView._handle_image(request, obj, image_file, image_url)
         return Response(BlogPostSerializer(obj).data)
 
-    def delete(self, request, slug):
-        get_object_or_404(BlogPost, slug=slug).delete()
+    def delete(self, request, **lookup):
+        get_object_or_404(BlogPost, **lookup).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

@@ -176,9 +176,12 @@ export default function BlogSection() {
       fail("");
     }
   };
-  const path = (slug) => "/blog-admin/" + encodeURIComponent(slug) + "/";
   async function save(published) {
     if (lock.current) return;
+    if (original && (!Number.isSafeInteger(form.id) || form.id <= 0)) {
+      fail("شناسهٔ مقاله دریافت نشد. مقاله را از فهرست مطالب دوباره باز کنید.");
+      return;
+    }
     const payload = {};
     for (const [k] of fields) payload[k] = String(form[k] || "").trim();
     payload.slug = payload.slug || idFor(payload.title);
@@ -237,7 +240,7 @@ export default function BlogSection() {
         change("image", data.url);
         setFile(null);
       }
-      const row = await apiRequest(original ? path(original) : "/blog-admin/", {
+      const row = await apiRequest(original ? `/blog-admin/by-id/${form.id}/` : "/blog-admin/", {
         method: original ? "PUT" : "POST",
         body: JSON.stringify(payload),
       });
@@ -256,8 +259,12 @@ export default function BlogSection() {
     }
   }
   async function remove(p) {
+    if (lock.current) return;
+    if (!Number.isSafeInteger(p.id) || p.id <= 0) {
+      fail("شناسهٔ مقاله معتبر نیست. فهرست مطالب را دوباره باز کنید.");
+      return;
+    }
     if (
-      lock.current ||
       !window.confirm(
         `«${p.title}» برای همیشه حذف شود؟ این کار قابل بازگشت نیست.`,
       )
@@ -268,8 +275,8 @@ export default function BlogSection() {
     fail("");
     say("");
     try {
-      await apiRequest(path(p.slug), { method: "DELETE" });
-      setRows((prev) => prev.filter((r) => r.slug !== p.slug));
+      await apiRequest(`/blog-admin/by-id/${p.id}/`, { method: "DELETE" });
+      setRows((prev) => prev.filter((r) => r.id !== p.id));
       say("مقاله حذف شد.");
     } catch (e) {
       fail(e.message || "حذف انجام نشد.");
