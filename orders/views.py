@@ -2,7 +2,7 @@ from decimal import Decimal
 from datetime import datetime, time, timedelta
 
 from django.conf import settings
-from django.db import transaction
+from django.db import OperationalError, transaction
 from django.db.models import Avg, Count, F, Q, Sum
 from django.db.models.functions import TruncDate, TruncHour, TruncMonth
 from django.http import HttpResponse
@@ -56,9 +56,11 @@ class CreateOrderView(APIView):
                 address=data['address'],
                 postal_code=data['postal_code'],
                 shipping_cost=data['shipping_cost'],
-                discount=cart.discount_amount,
-                coupon_code=cart.coupon.code if cart.coupon_id and cart.coupon.is_active else '',
             )
+        except OperationalError as exc:
+            if 'locked' not in str(exc).lower():
+                raise
+            return Response({'detail': 'سبد در حال به‌روزرسانی است؛ دوباره تلاش کنید.'}, status=409)
         except ConnectionError as exc:
             return Response({'detail': str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
         except ValueError as exc:
@@ -77,7 +79,7 @@ class CreateOrderView(APIView):
         )
 
     @transaction.atomic
-    def _create_order(self, *, user, cart, city, address, postal_code, shipping_cost, discount, coupon_code):
+    def _create_order(self, *, user, cart, city, address, postal_code, shipping_cost):
         from accounts.models import StoreSetting
         settings_row = StoreSetting.load()
         settings_row = StoreSetting.objects.select_for_update().get(pk=settings_row.pk)
@@ -85,13 +87,33 @@ class CreateOrderView(APIView):
             raise ValueError('هزینه ارسال تغییر کرده است. لطفاً سبد خرید را دوباره بررسی کنید.')
         # ── محاسبه مبلغ سفارش ──────────────────────────────────────────
         # قیمت هر آیتم بر اساس حجم انتخابی عطر محاسبه می‌شود
-        items = cart.items.select_related('product').select_for_update()
-        if not list(items):
+        from carts.models import Coupon, Cart
+        from carts.gift_rules import weight_of, discount_for, live_orders
+        expected_coupon = cart.coupon_id
+        cart = Cart.objects.select_for_update().get(pk=cart.pk)
+        if cart.coupon_id != expected_coupon or not cart.city_id or cart.city.city != city:
+            raise ValueError('سبد تغییر کرده است؛ آن را دوباره بررسی کنید.')
+        items = list(cart.items.select_related('product').select_for_update())
+        if not items:
             raise ValueError('سبد خرید خالی است.')
         items_total = Decimal('0')
         for item in items:
+            if item.product.category == 'perfume' and item.weight_grams == 15 and 15 not in item.product.sale_weights():
+                raise ValueError('این عطر دیگر در حجم ۱۵ گرم عرضه نمی‌شود.')
             items_total += item.unit_price * item.quantity
 
+        discount, coupon_code = Decimal('0'), ''
+        if cart.coupon_id:
+            coupon = cart.coupon
+            if weight_of(coupon.code):
+                if not Coupon.objects.filter(pk=coupon.pk, is_active=True).update(is_active=False) or live_orders().filter(coupon_code=coupon.code).exists():
+                    raise ValueError('کد استفاده یا رزرو شده است؛ آن را از سبد حذف کنید.')
+                discount = discount_for(coupon, items)
+                if discount <= 0:
+                    raise ValueError('سبد شامل عطر با حجم مشمول کد نیست.')
+                coupon_code = coupon.code
+            elif coupon.is_active:
+                discount, coupon_code = discount_for(coupon, items), coupon.code
         total_amount = items_total - Decimal(discount) + Decimal(str(shipping_cost))
 
         # ── ساخت سفارش ─────────────────────────────────────────────────

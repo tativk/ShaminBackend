@@ -12,6 +12,10 @@ def release_stock(order):
                                    status__in=[Order.Status.CANCELLED, Order.Status.FAILED],
                                    payment_ref_id='').update(stock_released_at=timezone.now())
     if changed:
+        from carts.gift_rules import weight_of, live_orders
+        from carts.models import Coupon
+        if weight_of(order.coupon_code) and not live_orders().filter(coupon_code=order.coupon_code).exists():
+            Coupon.objects.filter(code=order.coupon_code, is_active=False).update(is_active=True)
         for item in order.items.order_by('product_id'):
             Product.objects.filter(pk=item.product_id).update(stock=F('stock') + item.quantity)
     return bool(changed)

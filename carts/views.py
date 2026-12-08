@@ -78,6 +78,8 @@ class CartItemsView(APIView):
                 else:
                     # افزودن سریع بدون انتخاب حجم — کم‌ترین حجم مجاز پیش‌فرض می‌شود
                     weight = ALLOWED_WEIGHTS[0]
+            if weight == 15 and 15 not in product.sale_weights():
+                raise ValidationError({'weight_grams': 'این عطر در حجم ۱۵ گرم عرضه نمی‌شود.'})
         else:
             weight = None
         # همان محصول با همان حجم آیتم واحد است؛ حجم متفاوت ردیف جداگانه می‌گیرد
@@ -119,10 +121,17 @@ class CartItemView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+from .gift_rules import discount_for, weight_of, live_orders
+from .gift_admin import ApplyThrottle
+
+
 class CartCouponView(APIView):
     """اعمال یا حذف کد تخفیف روی سبد کاربر."""
 
     permission_classes = [IsAuthenticated]
+
+    def get_throttles(self):
+        return super().get_throttles() + ([ApplyThrottle()] if self.request.method == 'POST' else [])
 
     @transaction.atomic
     def post(self, request):
@@ -133,6 +142,8 @@ class CartCouponView(APIView):
         if not coupon or not coupon.is_active:
             return Response({'detail': 'کد تخفیف معتبر نیست.'}, status=status.HTTP_400_BAD_REQUEST)
         cart = locked_cart(request.user)
+        if weight_of(coupon.code) and (live_orders().filter(coupon_code=coupon.code).exists() or discount_for(coupon, cart.items.select_related('product')) <= 0):
+            return Response({'detail': 'کد برای این سبد قابل استفاده نیست؛ حجم عطر را بررسی کنید.'}, status=400)
         cart.coupon = coupon
         cart.save(update_fields=['coupon'])
         return Response(CartSerializer(cart).data)

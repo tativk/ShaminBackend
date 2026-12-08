@@ -47,7 +47,8 @@ class Cart(models.Model):
     def discount_amount(self):
         if not self.coupon_id or not self.coupon.is_active:
             return Decimal('0.00')
-        return (self.subtotal * self.coupon.discount_percent / Decimal('100')).quantize(Decimal('0.01'))
+        from .gift_rules import discount_for
+        return discount_for(self.coupon, self.items.select_related('product'))
 
     @property
     def shipping_cost(self):

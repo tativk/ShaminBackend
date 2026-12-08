@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FiRefreshCw, FiSearch, FiTag, FiAlertCircle, FiSave, FiXCircle } from "react-icons/fi";
 import { apiRequest, getAssetUrl } from "../../api";
+import WeightGiftDesk from './WeightGiftDesk';
 import "./admin.css";
 
 const fa = (value) => Number(value || 0).toLocaleString("fa-IR");
@@ -72,6 +73,7 @@ const DiscountsSection = () => {
         <button type="button" className="adm-btn" onClick={load}><FiRefreshCw /> بروزرسانی</button>
       </div>
 
+      <WeightGiftDesk />
       <div className="adm-cards-row">
         <div className="adm-card-stat"><span>کل محصولات</span><strong>{fa(products.length)}</strong></div>
         <div className="adm-card-stat"><span>تخفیف‌دار</span><strong>{fa(stats.discounted)}</strong></div>
