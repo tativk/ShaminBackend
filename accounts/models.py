@@ -46,17 +46,7 @@ class User(AbstractUser):
     def is_profile_complete(self):
         if self.is_staff or self.is_superuser:
             return True
-        if not self.first_name.strip() or not self.last_name.strip():
-            return False
-        address = self.addresses.first()
-        if not address:
-            return False
-        return all([
-            address.province.strip(),
-            address.city.strip(),
-            address.street.strip(),
-            address.postal_code.strip(),
-        ])
+        return bool(self.first_name.strip() and self.last_name.strip())
 
     class Meta:
         verbose_name = "کاربر"

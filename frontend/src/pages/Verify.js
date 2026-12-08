@@ -45,7 +45,7 @@ const Verify = () => {
   };
 
   const handleChange = (index, rawValue) => {
-    const value = rawValue.replace(/[^0-9]/g, "").slice(-1);
+    const value = toEnDigits(rawValue).replace(/[^0-9]/g, "").slice(-1);
     const next = [...digits];
     next[index] = value;
     setDigits(next);
@@ -68,7 +68,7 @@ const Verify = () => {
 
   const handlePaste = (e) => {
     e.preventDefault();
-    const pasted = e.clipboardData.getData("text").replace(/[^0-9]/g, "").slice(0, CODE_LENGTH);
+    const pasted = toEnDigits(e.clipboardData.getData("text")).replace(/[^0-9]/g, "").slice(0, CODE_LENGTH);
     if (!pasted) return;
     const next = Array(CODE_LENGTH).fill("");
     pasted.split("").forEach((char, i) => {
@@ -101,10 +101,7 @@ const Verify = () => {
       if (data.refresh) localStorage.setItem("refresh", data.refresh);
       if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
       window.dispatchEvent(new Event('session:changed'));
-      setStatus("success");
-      setTimeout(() => {
-        navigate(data.user && data.user.role === "admin" ? "/admin" : "/dashboard");
-      }, 1800);
+      navigate(data.user?.role === "admin" ? "/admin" : "/onboarding", { replace: true });
     } catch (err) {
       setStatus("error");
       inputsRef.current[0]?.focus();
