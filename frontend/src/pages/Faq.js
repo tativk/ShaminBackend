@@ -2,8 +2,6 @@ import React, { useMemo, useState } from "react";
 import {
   FiSearch,
   FiChevronDown,
-  FiMessageCircle,
-  FiArrowLeft,
   FiPackage,
   FiTruck,
   FiCreditCard,

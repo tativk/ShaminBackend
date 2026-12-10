@@ -37,7 +37,7 @@ const Login = () => {
     return () => clearTimeout(timer);
   }, [seconds]);
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [form, setForm] = useState({ identifier: "", password: "" });
 
   const handleChange = (e) => {
@@ -55,7 +55,8 @@ const Login = () => {
       localStorage.setItem("access", data.access);
       if (remember) localStorage.setItem("refresh", data.refresh);
       localStorage.setItem("user", JSON.stringify(data.user));
-      navigate(data.user.role === "admin" ? "/admin" : "/dashboard");
+      window.dispatchEvent(new Event('session:changed'));
+      navigate(data.user?.role === "admin" ? "/admin" : data.user?.first_name?.trim() && data.user?.last_name?.trim() ? "/dashboard" : "/onboarding?from=login", { replace: true });
     } catch (requestError) { setError(requestError.message === "Failed to fetch" ? "ارتباط با سرور برقرار نشد. دوباره تلاش کنید." : requestError.message); }
     finally { setBusy(false); }
   };

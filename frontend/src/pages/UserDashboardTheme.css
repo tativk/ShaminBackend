@@ -1,0 +1,29 @@
+.user-dashboard .user-dashboard__theme-toggle {
+  display: inline-grid; place-items: center; flex: 0 0 44px;
+  width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--border); color: var(--green); background: var(--bg);
+  font-size: 1.15rem;
+}
+.user-dashboard__theme-toggle:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.user-dashboard[data-theme="dark"] {
+  color-scheme: dark;
+  --green: #99dfba; --green-800: #29634c; --dark: #eef6f0; --gold: #edcd78;
+  --bg: #111a17; --bg-soft: #2a3932; --surface: #1d2923;
+  --border: #3e5047; --muted: #b5c5ba;
+  --shadow-sm: 0 2px 10px #0003; --shadow-md: 0 10px 30px #0005;
+  color: var(--dark);
+}
+.user-dashboard[data-theme="dark"] .user-dashboard__sidebar { background: #101e18; }
+.user-dashboard[data-theme="dark"] :is(.user-dashboard__header, .user-dashboard__stats > div, .user-dashboard__panel, .user-dashboard__search-results, .user-dashboard__header-search input:focus, .user-dashboard__form input) { background: var(--surface); }
+.user-dashboard[data-theme="dark"] :is(.user-dashboard__form input, .user-dashboard__header-search input) { color: var(--dark); }
+.user-dashboard[data-theme="dark"] input::placeholder { color: var(--muted); }
+.user-dashboard[data-theme="dark"] :is(.user-dashboard__form input:disabled, .user-dashboard__progress, .user-dashboard__header-user span, .user-dashboard__address-badge, .user-dashboard__welcome-mark) { background: var(--bg-soft); }
+.user-dashboard[data-theme="dark"] .user-dashboard__welcome { background: linear-gradient(115deg, #19372b, #343126); }
+.user-dashboard[data-theme="dark"] .user-dashboard__purchase { border-color: var(--border); }
+.user-dashboard[data-theme="dark"] .user-dashboard__purchase-check { color: var(--green); }
+.user-dashboard[data-theme="dark"] .user-dashboard__avatar { background: linear-gradient(145deg, #29634c, #163a2c); }
+.user-dashboard[data-theme="dark"] :is(.user-dashboard__save, .user-dashboard__avatar-upload) { background: var(--green-800); color: #fff; }
+.user-dashboard[data-theme="dark"] .user-dashboard__avatar-upload:hover { background: #357557; }
+.user-dashboard[data-theme="dark"] .user-dashboard__notice { background: #203e30; color: #b7f2c9; }
+.user-dashboard[data-theme="dark"] :is(.user-dashboard__notice.is-error, .user-dashboard__avatar-remove) { background: #482b2b; color: #ffbcb5; }
+.user-dashboard[data-theme="dark"] .user-dashboard__avatar-remove:hover { background: #563333; }

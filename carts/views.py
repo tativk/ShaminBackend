@@ -41,10 +41,14 @@ class CartView(APIView):
     def patch(self, request):
         serializer = CartCitySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        city_name = serializer.validated_data['city'].strip()
+        destination = serializer.validated_data['city']
+        if destination.isascii() and destination.isdecimal():
+            rate = ShippingRate.objects.filter(pk=int(destination)).first()
+        else:
+            rate = ShippingRate.objects.filter(city__iexact=destination).first()
+        if rate is None:
+            raise ValidationError({'city': 'شهر انتخاب‌شده در فهرست ارسال نیست.'})
         cart = locked_cart(request.user)
-        # شهر با نام متن آزاد مطابقت داده می‌شود؛ اگر در فهرست نبود، مقصد خالی می‌ماند
-        rate = ShippingRate.objects.filter(city__iexact=city_name).first()
         cart.city = rate
         cart.save(update_fields=['city'])
         return Response(CartSerializer(cart).data)
@@ -63,6 +67,8 @@ class CartItemsView(APIView):
         weight = serializer.validated_data.get('weight_grams')
         quantity = serializer.validated_data['quantity']
         if product.category == 'perfume':
+            if weight is not None and weight not in ALLOWED_WEIGHTS:
+                raise ValidationError({'weight_grams': 'این حجم برای سفارش جدید قابل انتخاب نیست.'})
             # عطر باید با یکی از حجم‌های مجاز سفارش داده شود
             # سازگاری با فرانت: اگر weight_grams ارسال نشد، مقدار quantity همان گرم انتخابی است
             if weight not in ALLOWED_WEIGHTS:
@@ -72,6 +78,8 @@ class CartItemsView(APIView):
                 else:
                     # افزودن سریع بدون انتخاب حجم — کم‌ترین حجم مجاز پیش‌فرض می‌شود
                     weight = ALLOWED_WEIGHTS[0]
+            if weight == 15 and 15 not in product.sale_weights():
+                raise ValidationError({'weight_grams': 'این عطر در حجم ۱۵ گرم عرضه نمی‌شود.'})
         else:
             weight = None
         # همان محصول با همان حجم آیتم واحد است؛ حجم متفاوت ردیف جداگانه می‌گیرد
@@ -113,10 +121,17 @@ class CartItemView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+from .gift_rules import discount_for, weight_of, live_orders
+from .gift_admin import ApplyThrottle
+
+
 class CartCouponView(APIView):
     """اعمال یا حذف کد تخفیف روی سبد کاربر."""
 
     permission_classes = [IsAuthenticated]
+
+    def get_throttles(self):
+        return super().get_throttles() + ([ApplyThrottle()] if self.request.method == 'POST' else [])
 
     @transaction.atomic
     def post(self, request):
@@ -127,6 +142,8 @@ class CartCouponView(APIView):
         if not coupon or not coupon.is_active:
             return Response({'detail': 'کد تخفیف معتبر نیست.'}, status=status.HTTP_400_BAD_REQUEST)
         cart = locked_cart(request.user)
+        if weight_of(coupon.code) and (live_orders().filter(coupon_code=coupon.code).exists() or discount_for(coupon, cart.items.select_related('product')) <= 0):
+            return Response({'detail': 'کد برای این سبد قابل استفاده نیست؛ حجم عطر را بررسی کنید.'}, status=400)
         cart.coupon = coupon
         cart.save(update_fields=['coupon'])
         return Response(CartSerializer(cart).data)
@@ -145,12 +162,14 @@ class ShippingProvincesView(APIView):
 
     def get(self, request):
         grouped = {}
+        from accounts.models import StoreSetting
+        shipping_cost = StoreSetting.load().shipping_cost
         for rate in ShippingRate.objects.all().order_by('city'):
             province = rate.province or 'سایر'
             if province not in grouped:
                 grouped[province] = {
                     'province': province,
-                    'cost': float(rate.cost),
+                    'cost': shipping_cost,
                     'cities': [],
                 }
             grouped[province]['cities'].append({'id': rate.id, 'city': rate.city})

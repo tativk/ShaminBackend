@@ -45,6 +45,7 @@ const clearTokens = () => {
   ['access', 'access_token', 'refresh', 'refresh_token', 'user'].forEach((key) =>
     localStorage.removeItem(key),
   );
+  window.dispatchEvent(new Event('session:changed'));
 };
 
 export const apiRequest = async (path, options = {}, canRetry = true) => {

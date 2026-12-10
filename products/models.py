@@ -11,6 +11,7 @@ class Brand(models.Model):
 
 
 class Product(models.Model):
+    PERFUME_WEIGHTS = (10, 15, 20, 30, 50, 100)
     CATEGORY_CHOICES = [
         ('perfume', 'Perfume'),
         ('cosmetic', 'Cosmetic'),
@@ -58,10 +59,12 @@ class Product(models.Model):
         )
 
     def price_for_weight(self, weight) -> Decimal:
-        """قیمت پایه یک حجم مشخص — حجم بدون قیمت اختصاصی از قیمت پایه استفاده می‌کند."""
-        field = f'price_{weight}' if weight in (15, 20, 30, 50, 100) else None
-        specific = getattr(self, field) if field else None
-        return specific if specific is not None else self.price
+        """For perfume, price is the undiscounted rate for one gram."""
+        return self.price * weight if self.category == 'perfume' else self.price
+
+    def sale_weights(self):
+        # All perfumes use the same sale sizes. Keep legacy values in storage.
+        return list(self.PERFUME_WEIGHTS) if self.category == 'perfume' else []
 
     def final_price_for_weight(self, weight) -> Decimal:
         return (self.price_for_weight(weight) * (Decimal('100') - self.discount_percent) / Decimal('100')).quantize(

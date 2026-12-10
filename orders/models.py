@@ -33,6 +33,7 @@ class Order(models.Model):
     # فیلدهای درگاه — الان با Mock پر می‌شن، بعداً واقعی
     payment_authority = models.CharField(max_length=200, blank=True, null=True, unique=True)
     payment_ref_id    = models.CharField(max_length=200, blank=True)
+    stock_released_at = models.DateTimeField(null=True, editable=False)
 
     created_at  = models.DateTimeField(auto_now_add=True)
     updated_at  = models.DateTimeField(auto_now=True)

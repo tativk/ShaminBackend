@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FiBarChart2, FiRefreshCw, FiAlertCircle, FiArrowUp, FiArrowDown } from "react-icons/fi";
 import { apiRequest } from "../../api";
 import "./admin.css";
@@ -27,16 +27,21 @@ const ReportsSection = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = () => {
+  const latestRequest = useRef(0);
+  const load = useCallback(() => {
+    const id = ++latestRequest.current;
     setLoading(true);
     setError("");
     apiRequest(`/orders/admin/stats/?period=${period}`)
-      .then((data) => setStats(data))
-      .catch((err) => setError(err?.message || "خطا در دریافت گزارش‌ها"))
-      .finally(() => setLoading(false));
-  };
+      .then((data) => { if (id === latestRequest.current) setStats(data); })
+      .catch((err) => { if (id === latestRequest.current) setError(err?.message || "خطا در دریافت گزارش‌ها"); })
+      .finally(() => { if (id === latestRequest.current) setLoading(false); });
+  }, [period]);
 
-  useEffect(() => { load(); }, [period]);
+  useEffect(() => {
+    load();
+    return () => { latestRequest.current += 1; };
+  }, [load]);
 
   const statusRows = useMemo(() => {
     if (!stats?.status_counts) return [];

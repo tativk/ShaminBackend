@@ -8,7 +8,6 @@ import {
   FiHeadphones,
   FiCreditCard,
   FiAward,
-  FiMail,
   FiHeart,
 } from "react-icons/fi";
 import { FaStar } from "react-icons/fa";
@@ -17,9 +16,10 @@ import { notifyCartAdded, notifyCartError } from "../cart-notice";
 import Header from "../components/Header/Header";
 import Footer from "../components/Footer/Footer";
 import { Link } from "react-router-dom";
-import blogPosts from "../data/blogPosts";
+import { usePublishedPosts } from "../data/blogApi";
 import { useWishlist } from "../context/WishlistContext";
 import "./Home.css";
+import "./HomePagination.css";
 
 /* =========================================================
    DATA
@@ -27,6 +27,7 @@ import "./Home.css";
 
 const HERO_SLIDES = [
   {
+    category: "perfume",
     eyebrow: "عطر؛ امضای شخصیت شماست.",
     title: "عطر و ادکلن",
     description: "رایحه‌ای که حس خوب را ماندگار می‌کند؛.",
@@ -35,6 +36,7 @@ const HERO_SLIDES = [
       "/banner-perfume.jpg",
   },
   {
+    category: "cosmetic",
     eyebrow: "زیبایی روزمره شما",
     title: "لوازم آرایشی",
     description: "محصولاتی که پوست شما شایسته آن است.",
@@ -43,6 +45,7 @@ const HERO_SLIDES = [
       "/banner-cosmetics.jpg",
   },
   {
+    category: "accessory",
     eyebrow: "جزئیاتی که فرق می‌کنند",
     title: "اکسسوری ",
     description: "اکسسوری‌هایی برای تکمیل جذابیت شما.",
@@ -89,7 +92,7 @@ const FALLBACK_IMAGE = "/logo.png";
 
 
 
-const BLOG_POSTS = blogPosts;
+
 
 
 
@@ -150,10 +153,10 @@ const Hero = () => {
           <span className="hero__eyebrow">{slide.eyebrow}</span>
           <h1 className="hero__title">{slide.title}</h1>
           <p className="hero__desc">{slide.description}</p>
-          <a href="#products" className="btn btn--primary hero__cta">
+          <Link to={`/products?category=${slide.category}`} className="btn btn--primary hero__cta" aria-label={`${slide.cta} ${slide.title.trim()}`}>
             {slide.cta}
             <FiChevronLeft />
-          </a>
+          </Link>
         </div>
         <div className="hero__image-wrap">
           <img src={slide.image} alt={slide.title} className="hero__image" />
@@ -329,7 +332,15 @@ const ProductCard = ({ product }) => {
   );
 };
 
+const HOME_PAGE_SIZE = 12;
+
 const BestSellingProducts = () => {
+  const [page, setPage] = useState(1);
+  const sectionRef = useRef(null);
+  const changePage = (next) => {
+    setPage(next);
+    sectionRef.current?.scrollIntoView({ block: "start" });
+  };
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -367,8 +378,11 @@ const BestSellingProducts = () => {
     return () => { ignore = true; };
   }, []);
 
+  const pageCount = Math.ceil(products.length / HOME_PAGE_SIZE);
+  const visible = products.slice((page - 1) * HOME_PAGE_SIZE, page * HOME_PAGE_SIZE);
+
   return (
-    <section className="container products-section" id="products">
+    <section ref={sectionRef} className="container products-section" id="products">
       <div className="section-title">
         <FiAward />
         <h2>محصولات پرفروش</h2>
@@ -380,11 +394,18 @@ const BestSellingProducts = () => {
       ) : products.length === 0 ? (
         <p className="products-state">هنوز محصولی ثبت نشده است.</p>
       ) : (
-        <div className="products-grid">
-          {products.map((p) => (
-            <ProductCard product={p} key={p.id} />
-          ))}
-        </div>
+        <>
+          <div className="products-grid">
+            {visible.map((p) => <ProductCard product={p} key={p.id} />)}
+          </div>
+          {pageCount > 1 && (
+            <nav className="home-product-pages" aria-label="صفحه‌بندی محصولات" dir="rtl">
+              <button type="button" disabled={page === 1} onClick={() => changePage(page - 1)}>قبلی</button>
+              <span aria-live="polite">صفحهٔ {page.toLocaleString("fa-IR")} از {pageCount.toLocaleString("fa-IR")}</span>
+              <button type="button" disabled={page === pageCount} onClick={() => changePage(page + 1)}>بعدی</button>
+            </nav>
+          )}
+        </>
       )}
     </section>
   );
@@ -415,7 +436,9 @@ const BlogCard = ({ post }) => (
   </Link>
 );
 
-const BlogSection = () => (
+const BlogSection = () => {
+  const {posts,loading,error,retry}=usePublishedPosts();
+  return (
   <section className="container blog-section">
     <div className="section-title">
       <FiAward />
@@ -426,12 +449,15 @@ const BlogSection = () => (
       </Link>
     </div>
     <div className="blog-grid">
-      {BLOG_POSTS.map((post) => (
+      {loading && <p>در حال دریافت مطالب…</p>}
+      {error && <button onClick={retry}>دریافت مطالب ناموفق بود؛ تلاش دوباره</button>}
+      {!loading && !error && !posts.length && <p>هنوز مقاله‌ای منتشر نشده است.</p>}
+      {posts.slice(0,4).map((post) => (
         <BlogCard post={post} key={post.slug} />
       ))}
     </div>
   </section>
-);
+);};
 
 /* =========================================================
    SECTION: NEWSLETTER

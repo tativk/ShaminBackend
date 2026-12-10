@@ -30,7 +30,6 @@ export const WishlistProvider = ({ children }) => {
     }
   }, [items]);
 
-  const has = (id) => items.some((item) => String(item.id) === String(id));
 
   /* افزودن/حذف؛ خروجی true یعنی «الان اضافه شد» و false یعنی «حذف شد» */
   const toggle = (product) => {
@@ -60,7 +59,7 @@ export const WishlistProvider = ({ children }) => {
   const clear = () => setItems([]);
 
   const value = useMemo(
-    () => ({ items, count: items.length, has, toggle, remove, clear }),
+    () => ({ items, count: items.length, has: (id) => items.some((item) => String(item.id) === String(id)), toggle, remove, clear }),
     [items],
   );
 

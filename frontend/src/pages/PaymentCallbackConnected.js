@@ -5,9 +5,7 @@ import PaymentCallback from './PaymentCallback';
 
 /**
  * اتصال صفحه‌ی نتیجه‌ی پرداخت به بک‌اند.
- * درگاه پرداخت فعلاً قطع است و هیچ جایی به این صفحه هدایت نمی‌شود؛
- * بعد از اتصال درگاه واقعی (زرین‌پال)، درگاه کاربر را با Authority و Status
- * به همین مسیر برمی‌گرداند و این کانیتنر نتیجه را از بک‌اند استعلام می‌کند.
+ * نتیجه پرداخت فقط با پاسخ بک‌اند مشخص می‌شود.
  */
 export default function PaymentCallbackPage() {
   const [params] = useSearchParams();
@@ -32,7 +30,7 @@ export default function PaymentCallbackPage() {
         if (ignore) return;
         // پاسخ موفق: {detail, order_id, ref_id} یا {detail, status} برای تراکنش پردازش‌شده
         const serverStatus = data.status;
-        let key = 'failed';
+        let key = 'unknown';
         if (data.ref_id || serverStatus === 'paid') key = 'success';
         else if (serverStatus === 'cancelled') key = 'cancelled';
         else if (serverStatus === 'pending') key = 'pending';
@@ -43,10 +41,10 @@ export default function PaymentCallbackPage() {
           referenceId: data.ref_id ?? null,
         });
       })
-      .catch((err) => {
+      .catch(() => {
         if (ignore) return;
         setResult({
-          key: String(err?.message || '').includes('یافت نشد') ? 'unknown' : 'failed',
+          key: 'unknown',
           orderId: null,
           referenceId: null,
         });

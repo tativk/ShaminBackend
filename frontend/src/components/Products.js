@@ -102,7 +102,6 @@ payload.append("discount_percent",String(discount));
 payload.append("stock",String(stock));
 payload.append("description",form.description.trim());
 payload.append("is_best_seller",form.is_best_seller?"true":"false");
-["15","20","30","50","100"].forEach(w=>{if(String(form["price_"+w]||"").trim()!=="")payload.append("price_"+w,String(form["price_"+w]).replace(/[^\d]/g,""));});
 if(form.brand)payload.append("brand",form.brand);
 
 const keepIds=productImages.filter(img=>img.serverId).map(img=>img.serverId);
@@ -325,18 +324,12 @@ return(
 <label className="sp-field"><span>برند</span><div className="sp-field-select"><select value={form.brand} onChange={event=>changeForm("brand",event.target.value)}><option value="">بدون برند</option>{brands.map(brand=>(<option key={brand.id} value={String(brand.id)}>{brand.name}</option>))}</select><FiChevronDown/></div></label>
 <label className="sp-field"><span>دسته‌بندی</span><div className="sp-field-select"><select value={form.category} onChange={event=>changeForm("category",event.target.value)}><option value="perfume">عطر</option><option value="cosmetic">لوازم آرایشی</option><option value="accessory">اکسسوری</option></select><FiChevronDown/></div></label>
 <label className="sp-field"><span>جنسیت</span><div className="sp-field-select"><select value={form.gender} onChange={event=>changeForm("gender",event.target.value)}><option value="male">مردانه</option><option value="female">زنانه</option><option value="unisex">یونیسکس</option></select><FiChevronDown/></div></label>
-<label className="sp-field"><span>قیمت <b>*</b></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price} onChange={event=>changeForm("price",event.target.value.replace(/[^\d]/g,""))} placeholder="4,850,000" required/><span>تومان</span></div></label>
+<label className="sp-field"><span>{form.category==="perfume"?"قیمت هر گرم":"قیمت"} <b>*</b></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price} onChange={event=>changeForm("price",event.target.value.replace(/[^\d]/g,""))} placeholder="4,850,000" required/><span>تومان</span></div></label>
 <label className="sp-field"><span>درصد تخفیف</span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.discount_percent} onChange={event=>changeForm("discount_percent",event.target.value.replace(/[^\d]/g,""))} placeholder="۰"/><span>٪</span></div></label>
 <label className="sp-field"><span>موجودی</span><input type="text" inputMode="numeric" value={form.stock} onChange={event=>changeForm("stock",event.target.value.replace(/[^\d]/g,""))} placeholder="10"/>
 </label>
 <label className="sp-field sp-field-checkbox"><span>محصول پرفروش (نمایش در صفحه اصلی)</span><input type="checkbox" checked={form.is_best_seller} onChange={event=>changeForm("is_best_seller",event.target.checked)}/></label>
-{form.category==="perfume"&&(<>
-<label className="sp-field"><span>قیمت ۱۵ گرمی <small>(اختیاری)</small></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price_15} onChange={event=>changeForm("price_15",event.target.value.replace(/[^\d]/g,""))} placeholder="پیش‌فرض: قیمت اصلی"/><span>تومان</span></div></label>
-<label className="sp-field"><span>قیمت ۲۰ گرمی <small>(اختیاری)</small></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price_20} onChange={event=>changeForm("price_20",event.target.value.replace(/[^\d]/g,""))} placeholder="پیش‌فرض: قیمت اصلی"/><span>تومان</span></div></label>
-<label className="sp-field"><span>قیمت ۳۰ گرمی <small>(اختیاری)</small></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price_30} onChange={event=>changeForm("price_30",event.target.value.replace(/[^\d]/g,""))} placeholder="پیش‌فرض: قیمت اصلی"/><span>تومان</span></div></label>
-<label className="sp-field"><span>قیمت ۵۰ گرمی <small>(اختیاری)</small></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price_50} onChange={event=>changeForm("price_50",event.target.value.replace(/[^\d]/g,""))} placeholder="پیش‌فرض: قیمت اصلی"/><span>تومان</span></div></label>
-<label className="sp-field"><span>قیمت ۱۰۰ گرمی <small>(اختیاری)</small></span><div className="sp-input-unit"><input type="text" inputMode="numeric" value={form.price_100} onChange={event=>changeForm("price_100",event.target.value.replace(/[^\d]/g,""))} placeholder="پیش‌فرض: قیمت اصلی"/><span>تومان</span></div></label>
-</>)}
+{form.category==="perfume"&&<div className="sp-field-full"><strong>قیمت وزن‌ها قبل از تخفیف</strong>{[10,15,20,30,50,100].map(w=><div key={w}>{SP_PRICE(w)} گرم: {form.price ? `${SP_PRICE(Number(form.price)*w)} تومان` : '—'}</div>)}</div>}
 <label className="sp-field sp-field-full"><span>توضیحات کوتاه</span><textarea value={form.description} onChange={event=>changeForm("description",event.target.value)} placeholder="توضیحات کوتاه درباره محصول..." rows={3}/></label>
 </div>
 <div className="sp-modal-footer">

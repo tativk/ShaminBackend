@@ -9,10 +9,10 @@ import ProductList from "../pages/ProductList";
 import Dashboard from "../pages/Dashboard";
 import Favorites from "../pages/Favorites";
 import Product from "../pages/Product";
+import Onboarding from "../pages/Onboarding";
 import Verify from "../pages/Verify";
 import Blog from "../pages/Blog";
 import BlogPost from "../pages/BlogPost";
-import PaymentCallback from "../pages/PaymentCallback";
 import AboutUs from "../pages/AboutUs";
 import Faq from "../pages/Faq";
 
@@ -24,6 +24,7 @@ import PaymentCallbackConnected from "../pages/PaymentCallbackConnected";
 const AppRoutes = () => {
   return (
     <Routes>
+      <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/faq" element={<Faq />} />
       <Route path="/about-us" element={<AboutUs />} />
       <Route path="/" element={<Home />} />

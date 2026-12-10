@@ -60,7 +60,7 @@ class StoreSettingSerializer(serializers.ModelSerializer):
         model = StoreSetting
         fields = [
             "store_name", "support_phone", "support_email", "address",
-            "instagram_url", "telegram_url", "announcement", "updated_at",
+            "instagram_url", "telegram_url", "announcement", "shipping_cost", "updated_at",
         ]
         read_only_fields = ["updated_at"]
 

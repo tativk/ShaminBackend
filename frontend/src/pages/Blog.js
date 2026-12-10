@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import { FiChevronLeft, FiAward } from "react-icons/fi";
 import Header from "../components/Header/Header";
 import Footer from "../components/Footer/Footer";
-import blogPosts from "../data/blogPosts";
+import { usePublishedPosts } from "../data/blogApi";
 import "./Home.css";
 import "./Blog.css";
 
 const Blog = () => {
+  const {posts:blogPosts,loading,error,retry}=usePublishedPosts();
   return (
     <div className="home-page blog-page" dir="rtl">
       <Header />
@@ -27,6 +28,9 @@ const Blog = () => {
 
         <section className="container blog-list">
           <div className="blog-grid">
+            {loading && <p>در حال دریافت مطالب…</p>}
+            {error && <button onClick={retry}>دریافت مطالب ناموفق بود؛ تلاش دوباره</button>}
+            {!loading && !error && !blogPosts.length && <p>هنوز مقاله‌ای منتشر نشده است.</p>}
             {blogPosts.map((post) => (
               <Link to={`/blog/${post.slug}`} className="blog-card" key={post.slug}>
                 <div className="blog-card__image-wrap">

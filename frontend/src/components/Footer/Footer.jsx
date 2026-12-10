@@ -61,10 +61,8 @@ const Footer = () => {
             <a
               className="footer__enamad"
               referrerPolicy="origin"
-              target="_blank"
-              rel="noopener"
               href="https://trustseal.enamad.ir/?id=8024610&Code=jLh5EKvkHg1C1fCIhzcLbXlMgq1KALbg"
-              aria-label="مشاهده نماد اعتماد الکترونیکی فروشگاه شمین (در پنجره جدید)"
+              aria-label="مشاهده نماد اعتماد الکترونیکی فروشگاه شمین"
             >
               <img
                 referrerPolicy="origin"

@@ -16,10 +16,19 @@ const NAV_LINKS = [
   { label: "وبلاگ", to: "/blog" },
 ];
 
+function accountPath(signedIn) {
+  if (!signedIn) return '/register';
+  try {
+    return JSON.parse(localStorage.getItem('user'))?.role === 'admin' ? '/admin' : '/dashboard';
+  } catch {
+    return '/dashboard';
+  }
+}
+
 const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef(null);
-  const { totalItems } = useCart();
+  const { signedIn, totalItems } = useCart();
   const { count } = useWishlist();
 
   /* ارتفاع هدر به‌صورت متغیر CSS در ریشه سند منتشر می‌شود تا
@@ -64,7 +73,7 @@ const Header = () => {
 
         <div className="header__actions">
           <SearchBox variant="desktop" />
-          <Link to="/register" className="header__icon-btn" aria-label="ورود / ثبت نام">
+          <Link to={accountPath(signedIn)} className="header__icon-btn" aria-label={signedIn ? "پنل حساب من" : "ورود / ثبت نام"}>
             <FiUser />
           </Link>
           <Link to="/favorites" className="header__icon-btn" aria-label="علاقه‌مندی‌ها">
@@ -75,12 +84,12 @@ const Header = () => {
     </span>
   )}
 </Link>
-          {totalItems > 0 && (
+          {signedIn && (
             <Link to="/cart" className="header__icon-btn" aria-label="سبد خرید">
               <FiShoppingCart />
-              <span className="header__badge">
+              {totalItems > 0 && <span className="header__badge">
                 {new Intl.NumberFormat("fa-IR").format(totalItems)}
-              </span>
+              </span>}
             </Link>
           )}
         </div>

@@ -84,8 +84,15 @@ class CreateOrderSerializer(serializers.Serializer):
         max_digits=12, decimal_places=2, min_value=0
     )
 
+    def validate_postal_code(self, value):
+        if not value.isascii() or not value.isdigit():
+            raise serializers.ValidationError('کد پستی باید ۱۰ رقم باشد.')
+        return value
+
     def validate(self, attrs):
         user = self.context['request'].user
+        if not user.is_profile_complete:
+            raise serializers.ValidationError('ابتدا نام و نام خانوادگی را در حساب کاربری کامل کنید.')
 
         from carts.models import Cart
 

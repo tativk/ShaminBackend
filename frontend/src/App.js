@@ -5,7 +5,7 @@ import { FiAlertCircle, FiShoppingCart, FiX } from "react-icons/fi";
 import AppRoutes from "./routes/AppRoutes";
 import ScrollToTop from "./components/ScrollToTop";
 import { WishlistProvider } from "./context/WishlistContext";
-import { CartProvider } from "./context/CartContext";
+import { CartProvider, useSignedIn } from "./context/CartContext";
 import { CART_NOTICE_DURATION, CART_NOTICE_EVENT } from "./cart-notice";
 import "./cart-notice.css";
 
@@ -16,6 +16,7 @@ const CART_NOTICE_EXIT_MS = 450;
 const toFa = (value) => Number(value || 0).toLocaleString("fa-IR");
 
 const App = () => {
+  const signedIn = useSignedIn();
   const [notice, setNotice] = useState(null);
   const [visible, setVisible] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -112,7 +113,7 @@ const App = () => {
             )}
           </div>
 
-          {notice.type === "success" && (
+          {notice.type === "success" && signedIn && (
             <Link to="/cart" className="cart-notice__action">
               مشاهده سبد خرید
             </Link>

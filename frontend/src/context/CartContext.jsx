@@ -1,24 +1,34 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { apiRequest } from "../api";
 
 const CartContext = createContext(null);
 
+const sessionSnapshot = () => Boolean(localStorage.getItem('access') || localStorage.getItem('access_token'));
+const subscribe = (fn) => {
+  window.addEventListener('session:changed', fn);
+  window.addEventListener('storage', fn);
+  return () => {
+    window.removeEventListener('session:changed', fn);
+    window.removeEventListener('storage', fn);
+  };
+};
+export const useSignedIn = () => useSyncExternalStore(subscribe, sessionSnapshot);
+
 export const CartProvider = ({ children }) => {
   const [totalItems, setTotalItems] = useState(0);
 
+  const signedIn = useSignedIn();
+  const generation = useRef(0);
   const refreshCart = useCallback(async () => {
+    const request = ++generation.current;
+    if (!signedIn) { setTotalItems(0); return; }
     try {
-      const data = await apiRequest("/cart/items/");
-      const rows = Array.isArray(data) ? data : data?.results || [];
-      const count =
-        typeof data?.total_items === "number"
-          ? data.total_items
-          : rows.reduce((sum, item) => sum + (item.quantity || 0), 0);
-      setTotalItems(count);
-    } catch (err) {
-      setTotalItems(0);
+      const data = await apiRequest('/cart/');
+      if (request === generation.current) setTotalItems(data.total_items || 0);
+    } catch {
+      if (request === generation.current) setTotalItems(0);
     }
-  }, []);
+  }, [signedIn]);
 
   useEffect(() => {
     refreshCart();
@@ -31,7 +41,7 @@ export const CartProvider = ({ children }) => {
   }, [refreshCart]);
 
   return (
-    <CartContext.Provider value={{ totalItems, refreshCart }}>
+    <CartContext.Provider value={{ signedIn, totalItems, refreshCart }}>
       {children}
     </CartContext.Provider>
   );

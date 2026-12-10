@@ -68,9 +68,9 @@ const Register = () => {
           <div className="auth-card">
             <img className="auth-card__logo" src="/logo.png" alt="لوگوی شمین گالری" />
 
-            <h2 className="auth-card__title">ثبت نام در شمین گالری</h2>
+            <h2 className="auth-card__title">گام ۱ از ۳ · تأیید شماره موبایل</h2>
             <p className="auth-card__subtitle">
-              شماره موبایل و رمز عبور خود را انتخاب کنید؛ سپس با کد پیامکی حساب شما فعال می‌شود.
+              شماره و رمزتان را وارد کنید تا کد تأیید بفرستیم. بعد فقط نام و نام خانوادگی لازم است؛ آدرس را می‌توانید موقع سفارش ثبت کنید.
             </p>
 
             <form className="auth-form" onSubmit={handleSubmit}>

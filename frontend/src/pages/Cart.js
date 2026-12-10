@@ -1,6 +1,7 @@
 // Cart.jsx — نسخه یکپارچه (بر اساس شاخه main) — اصلاح‌شده
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest, getAssetUrl } from '../api';
+import { Link } from 'react-router-dom';
 import { notifyCartAdded } from '../cart-notice';
 import './Cart.css';
 import Header from "../components/Header/Header";
@@ -9,6 +10,9 @@ import Footer from "../components/Footer/Footer";
 /* ── ابزارها ─────────────────────────────────────────────── */
 const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 const toFa = (value) => String(value).replace(/\d/g, (d) => FA_DIGITS[Number(d)]);
+const normalizeDigits = (value) => String(value).trim()
+  .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
+  .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
 const formatPrice = (value) =>
   toFa(new Intl.NumberFormat('en-US').format(Math.round(value)).replace(/,/g, '٬'));
 
@@ -148,9 +152,10 @@ export default function Cart() {
   const [selectedCityId, setSelectedCityId] = useState('');
   const [products, setProducts] = useState([]);
   const [cartProductImages, setCartProductImages] = useState({});
-  const [province, setProvince] = useState('');
   const [address, setAddress] = useState('');
   const [postalCode, setPostalCode] = useState('');
+  const [profileMissing, setProfileMissing] = useState(false);
+  const [saveAddress, setSaveAddress] = useState(true);
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -202,6 +207,7 @@ export default function Cart() {
     return provinceData.cities.find((c) => String(c.id) === String(selectedCityId)) || null;
   }, [provinceData, selectedCityId]);
 
+  const matchingAddress = savedAddresses.find(a => a.province === selectedProvince && a.city === selectedCity?.city && [a.street,a.detail].filter(Boolean).join('، ').trim() === address.trim() && normalizeDigits(a.postal_code || '') === postalCode);
   const totals = useMemo(() => {
     const count = items.reduce((sum, item) => sum + item.quantity, 0);
     // unit_price و shipping_cost از API به‌صورت رشته می‌آیند — باید عددی شوند
@@ -224,27 +230,21 @@ export default function Cart() {
         setCart(cartData);
         setProvinces(provinceData_ ?? []);
         setProducts(productData.results ?? productData);
-        try {
-          const addressData = await apiRequest('/auth/address/');
-          try {
-            const list = await apiRequest('/auth/addresses/');
-            setSavedAddresses(Array.isArray(list) ? list : []);
-          } catch { /* لیست آدرس اختیاری است */ }
-          setProvince(addressData.province ?? '');
-          setAddress([addressData.street, addressData.detail].filter(Boolean).join('، '));
-          setPostalCode(addressData.postal_code ?? '');
-          // اگر سبد قبلاً شهر داشته باشد، استان/شهر مربوط به آن انتخاب می‌شود
-          if (cartData?.city) {
-            const match = (provinceData_ ?? []).find((p) => p.province === addressData.province && p.cities.some((c) => c.city === cartData.city))
-              || (provinceData_ ?? []).find((p) => p.cities.some((c) => c.city === cartData.city));
-            if (match) {
-              setSelectedProvince(match.province);
-              const cityMatch = match.cities.find((c) => c.city === cartData.city);
-              if (cityMatch) setSelectedCityId(String(cityMatch.id));
-            }
+        const profile = await apiRequest('/auth/profile/');
+        setProfileMissing(!profile.is_profile_complete);
+        const list = await apiRequest('/auth/addresses/');
+        setSavedAddresses(list);
+        const chosen = list.find(a => a.is_default) || list[0];
+        if (chosen) {
+          setAddress([chosen.street,chosen.detail].filter(Boolean).join('، '));
+          setPostalCode(normalizeDigits(chosen.postal_code || ''));
+          const region = provinceData_?.find(p => p.province === chosen.province);
+          setSelectedProvince(region?.province || '');
+          const city = region?.cities.find(c => c.city === chosen.city);
+          if (city) {
+            setSelectedCityId(String(city.id));
+            setCart(await apiRequest('/cart/', {method:'PATCH',body:JSON.stringify({city:city.id})}));
           }
-        } catch {
-          // کاربر هنوز آدرس ثبت نکرده — فرم خالی می‌ماند
         }
       } catch (err) {
         setError(err.message);
@@ -355,8 +355,8 @@ export default function Cart() {
 
   const checkout = async () => {
     if (!selectedCity) return setError('لطفاً استان و شهر ارسال را انتخاب کنید.');
-    if (!province.trim() || !address.trim() || !/^\d{10}$/.test(postalCode))
-      return setError('استان، آدرس و کد پستی ده رقمی را کامل وارد کنید.');
+    if (!address.trim()) return setError('آدرس کامل تحویل را وارد کنید.');
+    if (!/^\d{10}$/.test(postalCode)) return setError('کد پستی باید ۱۰ رقم باشد.');
     setBusy(true);
     setError('');
     try {
@@ -369,22 +369,24 @@ export default function Cart() {
         });
         setCart(current);
       }
-      // فعلاً درگاه پرداخت قطع است — سفارش بدون پرداخت ثبت می‌شود
+      if (saveAddress && !matchingAddress) {
+        const saved = await apiRequest('/auth/addresses/', {method:'POST', body:JSON.stringify({province:selectedProvince, city:selectedCity.city, street:address.trim(), postal_code:postalCode})});
+        setSavedAddresses(prev => [...prev, saved]);
+      }
       const order = await apiRequest('/orders/', {
         method: 'POST',
         body: JSON.stringify({
           city: current?.city || selectedCity.city,
-          province: province.trim(),
+          province: selectedProvince,
           address: address.trim(),
           postal_code: postalCode,
           shipping_cost: current?.shipping_cost ?? selectedCity.cost ?? 0,
         }),
       });
       if (order.payment_url) {
-        // بعد از اتصال درگاه واقعی، کاربر به درگاه هدایت می‌شود
         window.location.assign(order.payment_url);
       } else {
-        setNotice(`سفارش شما با شماره ${toFa(order.order_id)} ثبت شد. برای پیگیری به داشبورد کاربری بروید.`);
+        setError('لینک پرداخت دریافت نشد. پیش از سفارش دوباره، حساب کاربری خود را بررسی کنید.');
       }
     } catch (err) {
       setError(err.message);
@@ -586,17 +588,19 @@ export default function Cart() {
                     <label htmlFor="saved-addresses">آدرس‌های ذخیره‌شده من</label>
                     <select
                       id="saved-addresses"
-                      defaultValue=""
+                      value={matchingAddress?.id || ''}
                       onChange={(e) => {
                         const chosen = savedAddresses.find((a) => String(a.id) === e.target.value);
-                        if (!chosen) return;
-                        setProvince(chosen.province || '');
-                        if (!selectedProvince) setSelectedProvince(provinces.find((p) => p.province === chosen.province)?.province || '');
+                        if (!chosen) { handleProvinceChange(''); setAddress(''); setPostalCode(''); return; }
+                        const region = provinces.find(p => p.province === chosen.province);
+                        handleProvinceChange(region?.province || '');
+                        const city = region?.cities.find(c => c.city === chosen.city);
+                        if (city) handleCityChange(String(city.id));
                         setAddress([chosen.street, chosen.detail].filter(Boolean).join('، '));
-                        setPostalCode(chosen.postal_code || '');
+                        setPostalCode(normalizeDigits(chosen.postal_code || ''));
                       }}
                     >
-                      <option value="">انتخاب آدرس ذخیره‌شده (اختیاری)</option>
+                      <option value="">ثبت آدرس جدید</option>
                       {savedAddresses.map((a) => (
                         <option key={a.id} value={String(a.id)}>
                           {a.province}، {a.city} — {a.street}{a.is_default ? ' (پیش‌فرض)' : ''}
@@ -650,23 +654,25 @@ export default function Cart() {
                   <input
                     id="shipping-postal-code"
                     value={postalCode}
-                    onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    onChange={(e) => setPostalCode(normalizeDigits(e.target.value))}
                     inputMode="numeric"
                     placeholder="کد پستی ده رقمی"
                   />
                 </div>
               </div>
 
+              {!matchingAddress && <label><input type="checkbox" checked={saveAddress} onChange={e=>setSaveAddress(e.target.checked)} /> ذخیره این آدرس برای خریدهای بعدی</label>}
+              {profileMissing && <p>پیش از ثبت سفارش، <Link to="/onboarding?from=cart">نام و نام خانوادگی را تکمیل کنید</Link>.</p>}
               <button
                 type="button"
                 className="cart-summary__checkout"
                 onClick={checkout}
-                disabled={busy || !items.length}
+                disabled={profileMissing || busy || !items.length}
               >
                 <LockIcon />
-                {busy ? 'در حال ثبت...' : 'ثبت سفارش نهایی'}
+                {busy ? 'در حال اتصال...' : 'پرداخت با زرین‌پال'}
               </button>
-              <p className="cart-summary__secure"><CheckCircleIcon /> ثبت سفارش بدون پرداخت آنلاین</p>
+              <p className="cart-summary__secure"><CheckCircleIcon /> پس از پرداخت برای دریافت رسید به فروشگاه برمی‌گردید.</p>
             </div>
 
             {/* مزایا */}
